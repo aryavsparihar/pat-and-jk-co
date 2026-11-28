@@ -182,6 +182,32 @@ these can wait until the first work sells.
 - [ ] **Everyone who pays artists knows the rule:** bank details are never accepted by email,
       WhatsApp or phone, only through the artist's own account ([ADMIN_GUIDE.md](ADMIN_GUIDE.md)).
 
+## 9. The overhaul goes live (December 2026)
+
+The founder's redesign of 25 November 2026 is built on the `overhaul` branch, whose Vercel
+preview is the staging link. It goes live as one pull request, `overhaul` → `main`, merged only
+once the founder has approved the staging link. Before that merge, the test data in production
+goes, so that every member ID starts fresh (the brief, section 8).
+
+- [ ] **The founder has approved the staging link**, in writing.
+- [ ] **A database snapshot**, as in section 7 (Neon → Branches → Create branch from `main`,
+      *Current data*), named `snapshot-before-overhaul`.
+- [ ] **The list of what goes.** In your own terminal, never pasted anywhere else:
+      `read -rs DATABASE_URL && export DATABASE_URL && pnpm test-data:report; unset DATABASE_URL`.
+      It only reads. Note every real person in it (anyone who is not a test account).
+- [ ] **The keep list.** A file, say `keep.txt`, outside the repository, with each real person's
+      email address on its own line. Agree it, and the report, before going on.
+- [ ] **The wipe.** With production's settings (`vercel env pull --environment=production`, then
+      the database URL typed in with `read -rs` as above, and `VERCEL_ENV=production`), run
+      `pnpm test-data:wipe --keep keep.txt` and check the plan it prints matches the report. Then
+      `pnpm test-data:wipe --keep keep.txt --apply`, and type `WIPE` and the database's name when
+      it asks. The security log records the wipe as `record-deleted` (subject *test data*).
+      Run the report again: no test account is left.
+- [ ] **Merge `overhaul` → `main`** by hand, once its checks pass. Production migrates itself on
+      deploy (`vercel-build`).
+- [ ] **Live.** `https://pjk.co.in/api/health` shows the merged commit; Home, Work with us, an
+      application's first step and the Help Center open on a phone.
+
 ## Not before launch, unless you choose
 
 Each needs an account; ask before adding one.

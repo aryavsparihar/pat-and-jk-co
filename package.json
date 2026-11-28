@@ -23,6 +23,7 @@
     "check:env": "node --no-deprecation --import tsx/esm scripts/check-env-vars.ts",
     "check:database": "node --no-deprecation --import tsx/esm scripts/check-database-access.ts",
     "test-data:report": "node --no-deprecation --import tsx/esm scripts/test-data-report.ts",
+    "test-data:wipe": "cross-env NODE_OPTIONS=\"--no-deprecation --import=./scripts/allow-server-only.mjs\" payload run src/scripts/test-data-wipe.ts --",
     "social:icons": "node --no-deprecation --import tsx/esm scripts/social-icons.ts",
     "seed": "cross-env NODE_OPTIONS=--no-deprecation payload run src/seed/index.ts",
     "vercel-build": "node scripts/vercel-build.mjs",
