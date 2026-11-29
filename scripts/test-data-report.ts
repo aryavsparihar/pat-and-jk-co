@@ -8,8 +8,10 @@
  * staff accounts, the site's pages, posts, ventures, people and media, the settings, and the
  * security log (an audit record, which the wipe never touches).
  *
- * Run it against the database in question with the owner's connection, typed into your own
- * terminal and never pasted anywhere else:
+ * It works before the overhaul's migrations have run as well as after, so the list can be agreed
+ * before launch: a table or column that does not exist yet is shown as such. Run it against the
+ * database in question with the owner's connection, typed into your own terminal and never pasted
+ * anywhere else:
  *
  *   read -rs DATABASE_URL && export DATABASE_URL && pnpm test-data:report; unset DATABASE_URL
  */
@@ -24,8 +26,24 @@ await client.query('BEGIN READ ONLY')
 
 const rows = async <T extends Record<string, unknown>>(text: string) =>
   (await client.query<T>(text)).rows
+
+// What exists in this database: production before the overhaul's migrations lacks some of it
+const present = new Set(
+  (
+    await rows<{ name: string }>(
+      `SELECT table_name || '.' || column_name AS name FROM information_schema.columns
+       WHERE table_schema = current_schema()`,
+    )
+  ).map((r) => r.name),
+)
+const hasTable = (table: string) => [...present].some((name) => name.startsWith(`${table}.`))
+const column = (table: string, name: string) =>
+  present.has(`${table}.${name}`) ? `"${name}"` : `NULL AS "${name}"`
 const count = async (table: string) =>
-  Number((await rows<{ n: string }>(`SELECT count(*) AS n FROM "${table}"`))[0]?.n ?? 0)
+  hasTable(table)
+    ? Number((await rows<{ n: string }>(`SELECT count(*) AS n FROM "${table}"`))[0]?.n ?? 0)
+    : 'no such table yet'
+
 const day = (value: unknown) => (value instanceof Date ? value.toISOString().slice(0, 10) : '')
 
 console.log(`Database: ${client.database} on ${client.host}\n`)
@@ -38,7 +56,10 @@ const members = await rows<{
   artist_id: string | null
   partner_id: string | null
   created_at: Date
-}>(`SELECT id, email, standing, artist_id, partner_id, created_at FROM members ORDER BY created_at`)
+}>(
+  `SELECT id, email, ${column('members', 'standing')}, ${column('members', 'artist_id')},
+          ${column('members', 'partner_id')}, created_at FROM members ORDER BY created_at`,
+)
 const applications = await rows<{
   member_id: number | null
   reference: string
@@ -47,7 +68,9 @@ const applications = await rows<{
   curator_email: string | null
   created_at: Date
 }>(
-  `SELECT member_id, reference, type, stage, curator_email, created_at FROM applications ORDER BY created_at`,
+  `SELECT ${column('applications', 'member_id')}, reference, ${column('applications', 'type')},
+          ${column('applications', 'stage')}, ${column('applications', 'curator_email')}, created_at
+   FROM applications ORDER BY created_at`,
 )
 for (const m of members) {
   const ids = [m.artist_id, m.partner_id].filter(Boolean).join(', ') || 'no member ID'
