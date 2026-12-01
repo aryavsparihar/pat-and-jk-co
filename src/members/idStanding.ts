@@ -148,6 +148,16 @@ export const changeIdStanding = async (
     const { syncPublicImages } = await import('./profile')
     await syncPublicImages(payload, memberId)
   }
+  // They are told, in the founder's words (1 December 2026). A failed email is logged, not undone
+  const { sendIdStandingEmail } = await import('./emails')
+  const told = await sendIdStandingEmail(payload, {
+    member: updated,
+    role,
+    id,
+    standing: standing as IdStanding,
+  }).catch(() => false)
+  if (!told) payload.logger.error(`${ROLE[role].label} ${id} is ${standing}, but the email failed`)
+
   // Nothing left open: they are signed out everywhere, as for a suspension of the whole account
   if (!memberCanSignIn(updated)) {
     const { revokeAllSessions } = await import('@/security/memberSession')

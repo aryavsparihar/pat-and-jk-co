@@ -784,6 +784,58 @@ export const notifyStaffOfPersonalChange = async (
  * kept appears only when the law made us keep their identity and payout records (a legal hold):
  * otherwise those were purged with everything else.
  */
+/**
+ * When the team suspends, restores or removes one of a member's IDs: the founder's own lines (1
+ * December 2026), in the master template, with a blind copy to business@ for the record.
+ */
+export const sendIdStandingEmail = async (
+  payload: Payload,
+  {
+    member,
+    role,
+    id,
+    standing,
+  }: {
+    member: Member
+    role: 'artist' | 'partner'
+    id: string
+    standing: 'suspended' | 'active' | 'removed'
+  },
+): Promise<boolean> => {
+  const kind = role === 'artist' ? 'Artist' : 'Trade Partner'
+  const copy = {
+    suspended: {
+      subject: `Your ${kind} ID ${id} has been suspended | ${BRAND}`,
+      text: `Your ${kind} ID ${id} has been suspended, so access to this account is paused. If you believe this is a mistake or would like more information, please write to hello@pjk.co.in and quote your ID.`,
+    },
+    active: {
+      subject: `Your ${kind} ID ${id} has been restored | ${BRAND}`,
+      text: `Your ${kind} ID ${id} has been restored, and you can sign in and use your account as usual.`,
+    },
+    removed: {
+      subject: `Your ${kind} ID ${id} has been closed | ${BRAND}`,
+      text: `Your ${kind} ID ${id} has been permanently closed and can no longer be used. Records we’re required by law to keep will be retained for the statutory period. For any questions, please write to hello@pjk.co.in and quote your ID.`,
+    },
+  }[standing]
+  return deliver(
+    payload,
+    { to: member.email, bcc: [BUSINESS_INBOX] },
+    buildEmail({
+      subject: copy.subject,
+      preheader: copy.text,
+      parts: [
+        { kind: 'paragraph', text: copy.text },
+        { kind: 'reference', label: `Your ${kind} ID`, value: id },
+        ...(standing === 'active'
+          ? [{ kind: 'link' as const, label: 'Sign in', url: signInUrl() }]
+          : []),
+      ],
+      footer: await emailFooter(payload),
+      recipient: await toMember(payload, member),
+    }),
+  )
+}
+
 export const sendAccountErased = async (
   payload: Payload,
   {
