@@ -62,7 +62,9 @@ const twoLines = (lines: string[]) => {
  */
 export const SiteFooter: React.FC<Props> = ({ settings }) => {
   const year = new Date().getFullYear()
-  const name = settings?.copyrightName || settings?.siteName || 'PAT & J.K. Co.'
+  // The house's name alone (the founder, 1 December 2026: "© 2026 PAT & J.K. Co."), not the
+  // admin's Copyright name, which named the proprietor on the site
+  const name = settings?.siteName || 'PAT & J.K. Co.'
   const socials = SOCIAL_ORDER.map((platform) =>
     settings?.socials?.find((s: Social) => s.platform === platform && s.url),
   ).filter((s): s is Social => Boolean(s))

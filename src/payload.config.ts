@@ -95,7 +95,7 @@ export default buildConfig({
       },
     },
     meta: {
-      titleSuffix: ' — PJK Admin',
+      titleSuffix: ' | PJK Admin',
       icons: [{ rel: 'icon', type: 'image/svg+xml', url: '/favicon.svg' }],
     },
     importMap: {

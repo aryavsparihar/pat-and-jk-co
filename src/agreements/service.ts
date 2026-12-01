@@ -8,7 +8,7 @@ import { CODE_PROBLEM, checkIdentityCode, IDENTITY_CODE_MINUTES } from '@/kyc/id
 import { signerTaxId, storeKycDocument } from '@/kyc/service'
 import { findOwnApplication } from '@/members/application'
 import { newIdentityCode } from '@/members/ids'
-import { issueMemberId } from '@/members/issueId'
+import { issueMemberId, memberIdToIssue } from '@/members/issueId'
 import { canChange } from '@/members/standing'
 import { identityChecked } from '@/kyc/check'
 import type { AgreementExecution, Member } from '@/payload-types'
@@ -125,7 +125,10 @@ const addressLine = (address?: Record<string, unknown> | null) =>
 
 export type Signer = {
   name: string
-  /** Empty until the agreement is signed: the ID is issued then */
+  /**
+   * Their member ID: before signing, the one they will be given (the application number's, as
+   * the approval email named it), or empty if none can be promised; it is issued on signing
+   */
   memberCode: string
   /** The application number, written on the paper in the signing photo */
   reference: string
@@ -153,7 +156,10 @@ export const signerFor = async (
     name:
       tax.panName ||
       String((agreement.kind === 'artist' ? about.legalName : partner.fullName) ?? ''),
-    memberCode: member[agreement.idField] ?? '',
+    memberCode:
+      member[agreement.idField] ??
+      (await memberIdToIssue(payload, agreement.kind, application?.reference)) ??
+      '',
     reference: application?.reference ?? '',
     taxIdMasked: tax.masked ?? '',
     email: member.email,

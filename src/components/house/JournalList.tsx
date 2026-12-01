@@ -11,16 +11,16 @@ export const JOURNAL_CATEGORIES = [
   { slug: 'notes', title: 'Notes' },
 ] as const
 
-/** The tabs appear once there are this many entries (Journal.html) */
-const TABS_FROM = 5
-
 /**
- * Every entry, with All, News, Artists and Notes above them once there are five or more. The
- * page is the same for everyone and stays cached; choosing a category only hides the others.
+ * Every entry, with All and a tab for each category above them. A category's tab appears as soon
+ * as one entry is filed under it, and the row appears with the first such tab (the founder, 1
+ * December 2026: they "should appear once a post in that category is added"). The page is the
+ * same for everyone and stays cached; choosing a category only hides the others.
  */
 export const JournalList: React.FC<{ entries: Entry[] }> = ({ entries }) => {
   const [chosen, setChosen] = useState<string | null>(null)
-  const tabs = entries.length >= TABS_FROM
+  const used = JOURNAL_CATEGORIES.filter((c) => entries.some((e) => e.categories.includes(c.slug)))
+  const tabs = used.length > 0
   const shown = chosen ? entries.filter((e) => e.categories.includes(chosen)) : entries
   const tab = (slug: string | null, title: string) => (
     <li key={title}>
@@ -39,7 +39,7 @@ export const JournalList: React.FC<{ entries: Entry[] }> = ({ entries }) => {
       {tabs && (
         <ul aria-label="Categories" className="mb-7 flex flex-wrap gap-x-6 gap-y-2.5">
           {tab(null, 'All')}
-          {JOURNAL_CATEGORIES.map((c) => tab(c.slug, c.title))}
+          {used.map((c) => tab(c.slug, c.title))}
         </ul>
       )}
       {shown.length > 0 ? (

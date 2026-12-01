@@ -77,7 +77,11 @@ export default async function HomePage({ params }: Args) {
           width={432}
         />
         <h1 className="mb-7 max-w-[820px] font-display text-[clamp(2.5rem,5.5vw,4rem)] font-normal leading-[1.08] text-primary">
-          A house for art and craft, and for the names behind it.
+          {/* The founder's line breaks and capitals (1 December 2026), on a phone as on a computer */}
+          {/* The space keeps the words apart for screen readers and search engines */}
+          A House for Art and Craft, and{' '}
+          <br />
+          for the names behind it
         </h1>
         <p className="mb-10 max-w-[720px] text-[clamp(1.2rem,1.8vw,1.375rem)] leading-[1.65]">
           PAT &amp; J.K. Co. was founded in Kathua, Jammu and Kashmir, in India’s far north, to give
@@ -219,7 +223,7 @@ export async function generateMetadata({ params }: Args): Promise<Metadata> {
   return houseMetadata(
     host,
     '/',
-    'PAT & J.K. Co. — a house for art and craft',
+    'PAT & J.K. Co. | A House for Art and Craft',
     'A house for art and craft from Kathua, Jammu and Kashmir, in India’s far north. Its first venture is Phulhaar Gallery.',
   )
 }

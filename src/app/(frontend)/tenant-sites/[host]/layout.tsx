@@ -51,7 +51,7 @@ export async function generateMetadata({ params }: Omit<Args, 'children'>): Prom
     metadataBase: ctx ? new URL(ctx.siteUrl) : undefined,
     title: {
       default: siteName,
-      template: `%s — ${siteName}`,
+      template: `%s | ${siteName}`,
     },
     description: ctx?.settings?.description ?? undefined,
     applicationName: siteName,

@@ -220,7 +220,15 @@ export const decisionEmail = async (
   }
 
   if (decision === 'approve') {
-    // No member ID yet: it is issued when the agreement is signed (src/members/issueId.ts)
+    // The member ID is issued when the agreement is signed (src/members/issueId.ts), but it is the
+    // application number's, so it can be named now (the founder, 1 December 2026)
+    const { memberIdToIssue } = await import('./issueId')
+    const memberId = await memberIdToIssue(
+      payload,
+      artist ? 'artist' : 'partner',
+      application.reference,
+    )
+    const idLabel = artist ? 'Your Artist ID' : 'Your Trade Partner ID'
     return buildEmail({
       subject: `Your ${artist ? 'artist' : 'trade'} application to ${BRAND} is approved (${application.reference})`,
       preheader: 'We would like to work with you. Please confirm who you are.',
@@ -235,9 +243,12 @@ export const decisionEmail = async (
         },
         {
           kind: 'paragraph',
-          text: `Once we have checked your details, the agreement is ready to sign in your account. Your member ID (${artist ? 'AT-' : 'PT-'}) is issued when you sign it.`,
+          text: memberId
+            ? `Once we have checked your details, the agreement is ready to sign in your account. ${idLabel} is below. It becomes active when you sign the agreement; please quote it whenever you write to us.`
+            : `Once we have checked your details, the agreement is ready to sign in your account. ${idLabel} is issued when you sign it.`,
         },
         { kind: 'reference', label: 'Application number', value: application.reference },
+        ...(memberId ? [{ kind: 'reference' as const, label: idLabel, value: memberId }] : []),
         { kind: 'link', label: 'Sign in', url: signInUrl() },
       ],
       footer,
@@ -308,6 +319,46 @@ export const sendDecisionEmail = async (
     payload,
     { to: args.member.email, bcc: [BUSINESS_INBOX] },
     await decisionEmail(payload, args),
+  )
+
+export const applicationReceivedEmail = async (
+  payload: Payload,
+  { application, email }: { application: Application; email?: string },
+): Promise<BuiltEmail> => {
+  const artist = application.type === 'artist'
+  return buildEmail({
+    subject: artist
+      ? `We have received your application | ${BRAND}`
+      : `We have received your Trade Program application | ${BRAND}`,
+    preheader: `Your application reference is ${application.reference}.`,
+    parts: [
+      {
+        kind: 'paragraph',
+        text: artist
+          ? `Thank you for submitting your application to showcase your work with ${BRAND} and Phulhaar Gallery. Our curation team reviews every submission individually, and we will write to you as soon as our evaluation is complete.`
+          : `Thank you for submitting your application to collaborate with ${BRAND} through our Trade Program. Our team reviews every application individually, and we will write to you once our review is complete.`,
+      },
+      { kind: 'reference', label: 'Your Application Reference', value: application.reference },
+      {
+        kind: 'paragraph',
+        text: 'Please quote this reference in any correspondence with us. You may check the live status of your application at any time by signing in with a code sent to this email address.',
+      },
+      { kind: 'link', label: 'Sign in', url: signInUrl() },
+    ],
+    footer: await emailFooter(payload),
+    recipient: { email: email ?? '', name: applicantName(application) },
+  })
+}
+
+/** 09, 10. The receipt; #22 goes to business@ alongside it */
+export const sendApplicationReceived = async (
+  payload: Payload,
+  { member, application }: { member: Member; application: Application },
+): Promise<boolean> =>
+  deliver(
+    payload,
+    { to: member.email },
+    await applicationReceivedEmail(payload, { application, email: member.email }),
   )
 
 /** 22. A new application, to business@ */
@@ -733,6 +784,58 @@ export const notifyStaffOfPersonalChange = async (
  * kept appears only when the law made us keep their identity and payout records (a legal hold):
  * otherwise those were purged with everything else.
  */
+/**
+ * When the team suspends, restores or removes one of a member's IDs: the founder's own lines (1
+ * December 2026), in the master template, with a blind copy to business@ for the record.
+ */
+export const sendIdStandingEmail = async (
+  payload: Payload,
+  {
+    member,
+    role,
+    id,
+    standing,
+  }: {
+    member: Member
+    role: 'artist' | 'partner'
+    id: string
+    standing: 'suspended' | 'active' | 'removed'
+  },
+): Promise<boolean> => {
+  const kind = role === 'artist' ? 'Artist' : 'Trade Partner'
+  const copy = {
+    suspended: {
+      subject: `Your ${kind} ID ${id} has been suspended | ${BRAND}`,
+      text: `Your ${kind} ID ${id} has been suspended, so access to this account is paused. If you believe this is a mistake or would like more information, please write to hello@pjk.co.in and quote your ID.`,
+    },
+    active: {
+      subject: `Your ${kind} ID ${id} has been restored | ${BRAND}`,
+      text: `Your ${kind} ID ${id} has been restored, and you can sign in and use your account as usual.`,
+    },
+    removed: {
+      subject: `Your ${kind} ID ${id} has been closed | ${BRAND}`,
+      text: `Your ${kind} ID ${id} has been permanently closed and can no longer be used. Records we’re required by law to keep will be retained for the statutory period. For any questions, please write to hello@pjk.co.in and quote your ID.`,
+    },
+  }[standing]
+  return deliver(
+    payload,
+    { to: member.email, bcc: [BUSINESS_INBOX] },
+    buildEmail({
+      subject: copy.subject,
+      preheader: copy.text,
+      parts: [
+        { kind: 'paragraph', text: copy.text },
+        { kind: 'reference', label: `Your ${kind} ID`, value: id },
+        ...(standing === 'active'
+          ? [{ kind: 'link' as const, label: 'Sign in', url: signInUrl() }]
+          : []),
+      ],
+      footer: await emailFooter(payload),
+      recipient: await toMember(payload, member),
+    }),
+  )
+}
+
 export const sendAccountErased = async (
   payload: Payload,
   {

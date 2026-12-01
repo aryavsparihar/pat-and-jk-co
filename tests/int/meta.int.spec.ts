@@ -38,12 +38,12 @@ describe('page titles', () => {
     })
     expect(named.openGraph?.title).toBe('Ventures | PAT and J.K. Co.')
     const plain = generateMeta({ ctx, doc: { title: 'Journal' }, path: '/journal' })
-    expect(plain.openGraph?.title).toBe('Journal — PAT and J.K. Co.')
+    expect(plain.openGraph?.title).toBe('Journal | PAT and J.K. Co.')
   })
 
   it('give the homepage the site name and tagline', () => {
     expect(titleOf({ title: 'Home' }, '/')).toEqual({
-      absolute: 'PAT and J.K. Co. — Art and craft',
+      absolute: 'PAT and J.K. Co. | Art and craft',
     })
   })
 })

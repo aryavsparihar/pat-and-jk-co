@@ -119,7 +119,7 @@ export async function generateMetadata({ params }: Args): Promise<Metadata> {
   return houseMetadata(
     host,
     '/contact',
-    'Contact — PAT & J.K. Co.',
+    'Contact',
     'Write to PAT & J.K. Co. about the house, Phulhaar Gallery, or anything else. Every message is read and answered by a person.',
   )
 }

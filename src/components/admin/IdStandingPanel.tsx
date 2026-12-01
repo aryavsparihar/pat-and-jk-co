@@ -67,7 +67,7 @@ export const IdStandingPanel: React.FC<{ role: Role }> = ({ role }) => {
       confirmLabel: 'Suspend',
       danger: true,
       reason: { label: 'Why?', hint: 'Other staff see this on the record.' },
-      done: `${memberId} is suspended.`,
+      done: `${memberId} is suspended, and they have been emailed.`,
     },
     active: {
       button: `Restore ${names.id}`,
@@ -75,7 +75,7 @@ export const IdStandingPanel: React.FC<{ role: Role }> = ({ role }) => {
       description: `Their ${names.account} works again. Your name and reason go in the security log.`,
       confirmLabel: 'Restore',
       reason: { label: 'Why?' },
-      done: `${memberId} is active again.`,
+      done: `${memberId} is active again, and they have been emailed.`,
     },
     removed: {
       button: `Remove ${names.id}`,
@@ -85,7 +85,7 @@ export const IdStandingPanel: React.FC<{ role: Role }> = ({ role }) => {
       danger: true,
       typed: { label: `Type ${memberId} to confirm`, expect: memberId },
       reason: { label: 'Why?' },
-      done: `${memberId} has been removed.`,
+      done: `${memberId} has been removed, and they have been emailed.`,
     },
   }
 
