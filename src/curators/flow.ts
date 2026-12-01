@@ -18,7 +18,7 @@ import { type ConsentEvidence, consentRow } from '@/members/consentRecord'
 import type { Application } from '@/payload-types'
 
 import type { CuratorInput } from './check'
-import { notifyStaffOfCurator } from './emails'
+import { notifyStaffOfCurator, sendCuratorReceipt } from './emails'
 import {
   CURATOR_ERRORS as E,
   CURATOR_NOTICE_VERSION,
@@ -296,5 +296,13 @@ export const finishCuratorApplication = async (
     payload.logger.error(
       `Staff were not emailed about curator application ${application.reference}`,
     )
+  // The receipt, likewise: a failure is logged, and the page has already shown the number
+  const receipted = await sendCuratorReceipt(payload, {
+    reference: application.reference,
+    fullName: curator.fullName ?? '',
+    email: curator.email ?? '',
+  })
+  if (!receipted)
+    payload.logger.error(`No receipt was sent for curator application ${application.reference}`)
   return { reference: application.reference }
 }

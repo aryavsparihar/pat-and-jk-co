@@ -9,9 +9,11 @@ import { CURATOR_AREAS, CURATOR_WANTS, CURATOR_YEARS, labelOf } from './rules'
 /**
  * The emails about a guest curator's application (the founder's CuratorEmails design).
  *
+ * - To the curator, at once when the form is sent: the design's first email, "We have your
+ *   application", with its number. The brief (section 12) first did away with confirmation
+ *   emails; the founder asked on 1 December 2026 for one after every application.
  * - To business@, when an application arrives: everything on it, with a link to the Curators
- *   screen. There is no copy to the curator: the brief (section 12) does away with confirmation
- *   emails for every form, and the page tells them it has arrived.
+ *   screen.
  * - From the team, opened for editing on the Curators screen before it goes: "We would like to
  *   talk", and "Not this time", whose second paragraph depends on whether they asked to be kept
  *   on file. Each goes from noreply@ with a blind copy to business@, as every decision does.
@@ -60,6 +62,34 @@ export const sendCuratorEmail = async (
   )
 }
 
+/** The design's first email, sent at once when the form is sent */
+export const sendCuratorReceipt = async (
+  payload: Payload,
+  curator: Pick<Curator, 'reference' | 'fullName' | 'email'>,
+): Promise<boolean> => {
+  const { deliver } = await import('@/email/send')
+  const ref = curator.reference
+  const paragraphs = [
+    `Dear ${curator.fullName.trim().split(/\s+/)[0] || curator.fullName},`,
+    `Thank you for applying to curate with PAT & J.K. Co. Your application number is ${ref}.`,
+    'We read every application ourselves and will reply within seven days. If your work suits a coming collection or a client’s project, we will write to arrange a conversation. There is nothing more you need to do in the meantime.',
+  ]
+  return deliver(
+    payload,
+    { to: curator.email },
+    buildEmail({
+      subject: `We have your application (${ref})`,
+      preheader: paragraphs[2]!,
+      parts: [
+        ...[...paragraphs, ...SIGN_OFF].map((text): EmailPart => ({ kind: 'paragraph', text })),
+        { kind: 'reference', label: 'Your application number', value: ref },
+      ],
+      footer: await emailFooter(payload),
+      recipient: { email: curator.email, name: curator.fullName },
+    }),
+  )
+}
+
 export type ArrivedCurator = {
   id: number
   reference: string
@@ -98,7 +128,7 @@ export const notifyStaffOfCurator = async (
       parts: [
         {
           kind: 'paragraph',
-          text: `${curator.fullName} has applied to curate with PJK. Nothing has been sent to them: answer from the Curators screen, where each email opens for editing first.`,
+          text: `${curator.fullName} has applied to curate with PJK. They have been sent the receipt with their application number. Answer from the Curators screen, where each email opens for editing first.`,
         },
         {
           kind: 'fields',
