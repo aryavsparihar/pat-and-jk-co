@@ -56,6 +56,7 @@ import * as migration_20261128_115403_guest_curators from './20261128_115403_gue
 import * as migration_20261128_115500_applications_member_unless_curator from './20261128_115500_applications_member_unless_curator';
 import * as migration_20261128_123032_identity_after_approval from './20261128_123032_identity_after_approval';
 import * as migration_20261128_124235_payouts_abroad from './20261128_124235_payouts_abroad';
+import * as migration_20261202_090000_journal_founder_wording from './20261202_090000_journal_founder_wording';
 
 export const migrations = [
   {
@@ -346,6 +347,11 @@ export const migrations = [
   {
     up: migration_20261128_124235_payouts_abroad.up,
     down: migration_20261128_124235_payouts_abroad.down,
-    name: '20261128_124235_payouts_abroad'
+    name: '20261128_124235_payouts_abroad',
+  },
+  {
+    up: migration_20261202_090000_journal_founder_wording.up,
+    down: migration_20261202_090000_journal_founder_wording.down,
+    name: '20261202_090000_journal_founder_wording',
   },
 ];
