@@ -220,7 +220,15 @@ export const decisionEmail = async (
   }
 
   if (decision === 'approve') {
-    // No member ID yet: it is issued when the agreement is signed (src/members/issueId.ts)
+    // The member ID is issued when the agreement is signed (src/members/issueId.ts), but it is the
+    // application number's, so it can be named now (the founder, 1 December 2026)
+    const { memberIdToIssue } = await import('./issueId')
+    const memberId = await memberIdToIssue(
+      payload,
+      artist ? 'artist' : 'partner',
+      application.reference,
+    )
+    const idLabel = artist ? 'Your Artist ID' : 'Your Trade Partner ID'
     return buildEmail({
       subject: `Your ${artist ? 'artist' : 'trade'} application to ${BRAND} is approved (${application.reference})`,
       preheader: 'We would like to work with you. Please confirm who you are.',
@@ -235,9 +243,12 @@ export const decisionEmail = async (
         },
         {
           kind: 'paragraph',
-          text: `Once we have checked your details, the agreement is ready to sign in your account. Your member ID (${artist ? 'AT-' : 'PT-'}) is issued when you sign it.`,
+          text: memberId
+            ? `Once we have checked your details, the agreement is ready to sign in your account. ${idLabel} is below. It becomes active when you sign the agreement; please quote it whenever you write to us.`
+            : `Once we have checked your details, the agreement is ready to sign in your account. ${idLabel} is issued when you sign it.`,
         },
         { kind: 'reference', label: 'Application number', value: application.reference },
+        ...(memberId ? [{ kind: 'reference' as const, label: idLabel, value: memberId }] : []),
         { kind: 'link', label: 'Sign in', url: signInUrl() },
       ],
       footer,
