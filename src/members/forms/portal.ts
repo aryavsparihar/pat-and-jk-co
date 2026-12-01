@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { MEDIUMS } from './schemas'
+import { addressSchema, MEDIUMS, phoneSchema, retiredMediumLine, TAKEN_MEDIUMS } from './schemas'
 import { isWebUrl } from './validators'
 
 /**
@@ -14,7 +14,7 @@ const optionalText = (max: number) =>
   z
     .string()
     .trim()
-    .max(max, `Please keep this under ${max} characters.`)
+    .max(max, `Please keep this to ${max} characters or fewer.`)
     .nullish()
     .transform((v) => (v ? v : null))
 
@@ -37,10 +37,10 @@ export const driveFolderSchema = z.object({
   url: z
     .string()
     .trim()
-    .max(400, 'That link is too long to be a Google Drive folder.')
+    .max(400, 'That link is too long to be a Google Drive folder. Please copy it again.')
     .refine(
       (v) => v === '' || DRIVE_FOLDER.test(v),
-      'Please paste the link to a Google Drive folder. It starts https://drive.google.com/drive/folders/',
+      'Please paste the link to a Google Drive folder. It starts with https://drive.google.com/drive/folders/',
     )
     // Kept in one plain form, whatever was pasted: no sharing or tracking parts
     .transform((v) =>
@@ -55,7 +55,7 @@ export const profileSchema = z.object({
     .string({ error: 'Please give the name you would like shown.' })
     .trim()
     .min(1, 'Please give the name you would like shown.')
-    .max(120, 'Please keep the name under 120 characters.'),
+    .max(120, 'Please keep the name to 120 characters or fewer.'),
   bio: optionalText(2000),
   statement: optionalText(2000),
   links: z
@@ -65,13 +65,21 @@ export const profileSchema = z.object({
         url: z
           .string()
           .trim()
-          .refine((v) => isWebUrl(v), 'Please give a full web address, starting https://.'),
+          .refine((v) => isWebUrl(v), 'Please give the full web address, starting https://.'),
       }),
     )
-    .max(5, 'Up to five links, please.')
+    .max(5, 'You can add up to five links.')
     .default([]),
   portrait: z.coerce.number().int().positive().optional(),
-  mediums: z.array(z.enum(MEDIUM_VALUES)).max(10).default([]),
+  // From the media Phulhaar takes now; one no longer taken is named, to be unticked
+  mediums: z
+    .array(z.enum(MEDIUM_VALUES))
+    .max(10)
+    .default([])
+    .superRefine((list, ctx) => {
+      const retired = list.find((m) => !TAKEN_MEDIUMS.some((t) => t.value === m))
+      if (retired) ctx.addIssue({ code: 'custom', message: retiredMediumLine(retired, 'listed') })
+    }),
   exhibitions: z
     .array(
       z.object({
@@ -86,23 +94,33 @@ export const profileSchema = z.object({
 
 export type ProfileInput = z.infer<typeof profileSchema>
 
+/** Every part of an address but its country: whether anything has been written at all */
+const ADDRESS_PARTS = ['line1', 'line2', 'landmark', 'city', 'district', 'state', 'postalCode']
+
+/**
+ * Phone and postal address, changed by the member at once. They follow the same country rules as
+ * the application (the brief, section 9): a phone with its country code, and an address written
+ * the way its country writes one. Either may be left empty, which clears it.
+ */
 export const contactSchema = z.object({
   phone: z
     .string()
     .trim()
-    .max(20)
-    .refine((v) => !v || /^\+?[\d\s-]{7,20}$/.test(v), 'Please give a phone number we can call.')
-    .optional(),
+    .optional()
+    .pipe(z.union([z.literal('').transform(() => null), phoneSchema]).optional()),
   contactAddress: z
-    .object({
-      line1: optionalText(120),
-      line2: optionalText(120),
-      landmark: optionalText(120),
-      city: optionalText(80),
-      district: optionalText(80),
-      state: optionalText(80),
-      postalCode: optionalText(12),
-      country: optionalText(80),
+    .record(z.string(), z.unknown())
+    .optional()
+    .transform((value, ctx) => {
+      if (!value) return undefined
+      const written = ADDRESS_PARTS.some((key) => String(value[key] ?? '').trim())
+      if (!written) return null
+      const parsed = addressSchema.safeParse(value)
+      if (!parsed.success) {
+        for (const issue of parsed.error.issues) ctx.addIssue(issue as never)
+        return z.NEVER
+      }
+      return parsed.data
     })
     .optional(),
 })

@@ -87,6 +87,7 @@ export interface Config {
     'agreement-executions': AgreementExecution;
     'access-requests': AccessRequest;
     'help-tickets': HelpTicket;
+    enquiries: Enquiry;
     'security-events': SecurityEvent;
     'login-challenges': LoginChallenge;
     'rate-limits': RateLimit;
@@ -126,6 +127,7 @@ export interface Config {
     'agreement-executions': AgreementExecutionsSelect<false> | AgreementExecutionsSelect<true>;
     'access-requests': AccessRequestsSelect<false> | AccessRequestsSelect<true>;
     'help-tickets': HelpTicketsSelect<false> | HelpTicketsSelect<true>;
+    enquiries: EnquiriesSelect<false> | EnquiriesSelect<true>;
     'security-events': SecurityEventsSelect<false> | SecurityEventsSelect<true>;
     'login-challenges': LoginChallengesSelect<false> | LoginChallengesSelect<true>;
     'rate-limits': RateLimitsSelect<false> | RateLimitsSelect<true>;
@@ -374,6 +376,10 @@ export interface Post {
   };
   publishedAt?: string | null;
   categories?: (number | Category)[] | null;
+  /**
+   * Shows Yuvraj Singh Pathania’s signature and both his titles at the end of the post.
+   */
+  signedByProprietor?: boolean | null;
   /**
    * When enabled, the slug will auto-generate from the title field on save and autosave.
    */
@@ -1286,9 +1292,6 @@ export interface SiteSetting {
    * Optional smaller mark for the header, e.g. letters only. Falls back to the main logo.
    */
   wordmark?: (number | null) | Media;
-  /**
-   * The palette for this brand. Hairlines and hover states are derived from these automatically.
-   */
   colours?: {
     /**
      * Buttons, links, footer.
@@ -1357,9 +1360,6 @@ export interface SiteSetting {
     url?: string | null;
     label: string;
   };
-  /**
-   * A sentence or two about the brand, shown beside the logo.
-   */
   footerBlurb?: string | null;
   footerNav?:
     | {
@@ -1419,9 +1419,6 @@ export interface SiteSetting {
    * Defaults to the site name.
    */
   copyrightName?: string | null;
-  /**
-   * Displays the running number of visits beside the copyright line. The total itself is under Website → Visitor count.
-   */
   showVisitorCount?: boolean | null;
   applicationsOpen?: boolean | null;
   /**
@@ -1667,6 +1664,14 @@ export interface Member {
     latitude?: number | null;
     longitude?: number | null;
   };
+  /**
+   * This can change their share of each sale and the ID we hold. Write to them about both before anything changes, then clear the date.
+   */
+  countryChange?: {
+    from?: string | null;
+    to?: string | null;
+    at?: string | null;
+  };
   worksFolder?: string | null;
   worksFolderUpdatedAt?: string | null;
   profileReview?: {
@@ -1794,7 +1799,7 @@ export interface PortfolioImage {
   };
 }
 /**
- * Applications from artists and partners. Approving one issues the member ID and emails the applicant.
+ * Applications from artists, trade partners and guest curators. Approving an artist or partner issues the member ID and emails the applicant. Guest curators are followed on the Curators screen.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "applications".
@@ -1812,8 +1817,8 @@ export interface Application {
   identityCodeHash?: string | null;
   identityCodeIssuedAt?: string | null;
   identityCodeExpiresAt?: string | null;
-  member: number | Member;
-  type: 'artist' | 'partner';
+  member?: (number | null) | Member;
+  type: 'artist' | 'partner' | 'curator';
   /**
    * The AT or PT number this application earned on approval.
    */
@@ -1829,6 +1834,8 @@ export interface Application {
     dateOfBirth?: string | null;
     phone?: string | null;
     language?: ('English' | 'Hindi' | 'Dogri' | 'Urdu' | 'Punjabi' | 'Kashmiri' | 'Other') | null;
+    consentProcessing?: boolean | null;
+    consentedAt?: string | null;
   };
   address?: {
     residence?: {
@@ -1888,6 +1895,9 @@ export interface Application {
       | null;
     mediumOther?: string | null;
     stylesThemes?: string | null;
+    /**
+     * The start of the band they chose: 0 is less than a year, 1 is 1 to 2, 3 is 3 to 5, 6 is 6 to 10, 11 is more than 10.
+     */
     yearsPractising?: number | null;
     training?: string | null;
     bio?: string | null;
@@ -1902,7 +1912,7 @@ export interface Application {
           id?: string | null;
         }[]
       | null;
-    priceRange?: ('under-25k' | '25k-1l' | '1l-5l' | 'over-5l' | 'not-sure') | null;
+    priceRange?: ('under-10k' | '10k-25k' | '25k-1l' | '1l-5l' | 'over-5l' | 'under-25k' | 'not-sure') | null;
     recognition?:
       | {
           kind?: ('exhibition' | 'award' | 'residency' | 'publication') | null;
@@ -1934,6 +1944,7 @@ export interface Application {
     | null;
   declarations?: {
     originalWork?: boolean | null;
+    notCopy?: boolean | null;
     accurate?: boolean | null;
     consentProcessing?: boolean | null;
     consentedAt?: string | null;
@@ -1948,15 +1959,18 @@ export interface Application {
     role?: string | null;
     organisation?: string | null;
     phone?: string | null;
+    country?: string | null;
     city?: string | null;
     state?: string | null;
     website?: string | null;
     gstin?: string | null;
+    proof?: string | null;
     interest?: string | null;
     message?: string | null;
   };
   partnerDeclarations?: {
     consentProcessing?: boolean | null;
+    accurate?: boolean | null;
     /**
      * The privacy notice they agreed to.
      */
@@ -1969,6 +1983,103 @@ export interface Application {
      */
     agreementDigest?: string | null;
   };
+  curator?: {
+    fullName?: string | null;
+    email?: string | null;
+    phone?: string | null;
+    country?: string | null;
+    city?: string | null;
+    role?: string | null;
+    years?: ('under-2' | '2-5' | '6-10' | 'over-10') | null;
+    areas?:
+      | (
+          | 'contemporary'
+          | 'modern'
+          | 'miniature-traditional'
+          | 'craft-design'
+          | 'sculpture-objects'
+          | 'interiors-hospitality'
+          | 'private-collections'
+          | 'events-sets'
+          | 'other'
+        )[]
+      | null;
+    languages?: string | null;
+    portfolioLink?: string | null;
+    projects?:
+      | {
+          title?: string | null;
+          year?: string | null;
+          place?: string | null;
+          role?: string | null;
+          link?: string | null;
+          id?: string | null;
+        }[]
+      | null;
+    wants?: ('phulhaar' | 'clients' | 'both') | null;
+    idea?: string | null;
+    fee?: string | null;
+    start?: string | null;
+  };
+  curatorDeclarations?: {
+    consentProcessing?: boolean | null;
+    adult?: boolean | null;
+    accurate?: boolean | null;
+    keepOnFile?: boolean | null;
+    /**
+     * The notice they agreed to.
+     */
+    privacyNoticeVersion?: string | null;
+  };
+  curatorFiles?:
+    | {
+        kind: 'portfolio' | 'cv';
+        filename: string;
+        contentType: string;
+        size?: number | null;
+        storageKey: string;
+        keyId: string;
+        wrappedKey: string;
+        id?: string | null;
+      }[]
+    | null;
+  curatorUpload?: {
+    tokenHash?: string | null;
+    expiresAt?: string | null;
+    folder?: string | null;
+    files?:
+      | {
+          [k: string]: unknown;
+        }
+      | unknown[]
+      | string
+      | number
+      | boolean
+      | null;
+  };
+  /**
+   * Changed from the Curators screen, as its emails are sent.
+   */
+  curatorStatus?: ('new' | 'talking' | 'working' | 'on-file' | 'not-this-time') | null;
+  curatorProject?: string | null;
+  teamNotes?:
+    | {
+        note: string;
+        by?: string | null;
+        at?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  curatorEmails?:
+    | {
+        kind?: ('talk' | 'decline') | null;
+        subject?: string | null;
+        body?: string | null;
+        by?: string | null;
+        at?: string | null;
+        id?: string | null;
+      }[]
+    | null;
   /**
    * One row each time the application was sent. Recorded by the server and locked: it cannot be edited.
    */
@@ -2031,13 +2142,17 @@ export interface KycRecord {
   memberCode?: string | null;
   keyId?: string | null;
   wrappedKey?: string | null;
-  idType?: ('pan' | 'aadhaar') | null;
+  idType?: ('pan' | 'passport' | 'aadhaar') | null;
   panSealed?: string | null;
   panNameSealed?: string | null;
   aadhaarLast4Sealed?: string | null;
   idMasked?: string | null;
+  passportSealed?: string | null;
+  passportNameSealed?: string | null;
+  passportCountry?: string | null;
+  passportExpiry?: string | null;
   idChoice?: ('aadhaar' | 'other') | null;
-  otherIdKind?: ('passport' | 'voter-id' | 'driving-licence') | null;
+  otherIdKind?: ('passport' | 'voter-id' | 'driving-licence' | 'national-id') | null;
   aadhaarMasked?: string | null;
   aadhaarCheck?: {
     result?: ('verified' | 'not-verified' | 'manual-review') | null;
@@ -2048,18 +2163,27 @@ export interface KycRecord {
     mode?: string | null;
   };
   addressOnIdMatches?: boolean | null;
+  addressNote?: string | null;
   /**
    * The code the artist was given, which they wrote with their full name and date of birth on the paper they hold in the identity photo. Check all three are there, legible, and match.
    */
   identityCode?: string | null;
   identityCodeIssuedAt?: string | null;
   identityCodeExpiresAt?: string | null;
+  identityCheck?: {
+    sentAt?: string | null;
+    checkedAt?: string | null;
+    checkedBy?: (number | null) | User;
+  };
   accountNumberSealed?: string | null;
   ifscSealed?: string | null;
   holderNameSealed?: string | null;
   branchNameSealed?: string | null;
   accountMasked?: string | null;
   ifscMasked?: string | null;
+  bankLocation?: ('india' | 'abroad') | null;
+  bankCountry?: string | null;
+  currency?: string | null;
   bankName?: string | null;
   accountType?: ('savings' | 'current') | null;
   /**
@@ -2087,6 +2211,9 @@ export interface KycRecord {
     pendingBranchNameSealed?: string | null;
     pendingAccountMasked?: string | null;
     pendingIfscMasked?: string | null;
+    pendingBankLocation?: ('india' | 'abroad') | null;
+    pendingBankCountry?: string | null;
+    pendingCurrency?: string | null;
     pendingBankName?: string | null;
     pendingAccountType?: ('savings' | 'current') | null;
     requestedAt?: string | null;
@@ -2123,6 +2250,7 @@ export interface KycDocument {
   kind:
     | 'pan-card'
     | 'masked-aadhaar'
+    | 'passport-page'
     | 'other-id'
     | 'address-proof'
     | 'bank-proof'
@@ -2250,6 +2378,67 @@ export interface HelpTicket {
   createdAt: string;
 }
 /**
+ * Every message sent from the contact page. Each was also emailed to the inbox shown, so it can be answered with Reply. Once it has been dealt with, set its status to Resolved and save.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "enquiries".
+ */
+export interface Enquiry {
+  id: number;
+  name: string;
+  email: string;
+  topic:
+    | 'general'
+    | 'partnership'
+    | 'working-for-pjk'
+    | 'suppliers'
+    | 'press'
+    | 'visiting'
+    | 'commission'
+    | 'trade-account'
+    | 'represented'
+    | 'guest-curator'
+    | 'curatorial-collection'
+    | 'curatorial-set'
+    | 'account'
+    | 'website'
+    | 'privacy';
+  inbox: 'business' | 'tech' | 'compliance';
+  message: string;
+  /**
+   * Set to Resolved and save once the message has been dealt with.
+   */
+  status: 'receiving' | 'active' | 'resolved';
+  resolvedAt?: string | null;
+  attachments?:
+    | {
+        filename: string;
+        contentType: string;
+        size?: number | null;
+        storageKey: string;
+        keyId: string;
+        wrappedKey: string;
+        id?: string | null;
+      }[]
+    | null;
+  upload?: {
+    tokenHash?: string | null;
+    expiresAt?: string | null;
+    folder?: string | null;
+    files?:
+      | {
+          [k: string]: unknown;
+        }
+      | unknown[]
+      | string
+      | number
+      | boolean
+      | null;
+  };
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * Every sign-in attempt, access request and decision, staff and members alike; every record added, changed or deleted anywhere on the site, and by whom; changes to staff accounts; and server errors. Read-only. A member’s own entries are also listed on their record.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2305,6 +2494,8 @@ export interface SecurityEvent {
     | 'data-request'
     | 'kyc-legal-hold-changed'
     | 'kyc-aadhaar-checked'
+    | 'kyc-identity-checked'
+    | 'kyc-identity-returned'
     | 'portal-approved'
     | 'portal-changes-requested'
     | 'member-email-changed'
@@ -2621,6 +2812,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'help-tickets';
         value: number | HelpTicket;
+      } | null)
+    | ({
+        relationTo: 'enquiries';
+        value: number | Enquiry;
       } | null)
     | ({
         relationTo: 'security-events';
@@ -3048,6 +3243,7 @@ export interface PostsSelect<T extends boolean = true> {
       };
   publishedAt?: T;
   categories?: T;
+  signedByProprietor?: T;
   generateSlug?: T;
   slug?: T;
   updatedAt?: T;
@@ -3501,6 +3697,13 @@ export interface MembersSelect<T extends boolean = true> {
         latitude?: T;
         longitude?: T;
       };
+  countryChange?:
+    | T
+    | {
+        from?: T;
+        to?: T;
+        at?: T;
+      };
   worksFolder?: T;
   worksFolderUpdatedAt?: T;
   profileReview?:
@@ -3574,6 +3777,8 @@ export interface ApplicationsSelect<T extends boolean = true> {
         dateOfBirth?: T;
         phone?: T;
         language?: T;
+        consentProcessing?: T;
+        consentedAt?: T;
       };
   address?:
     | T
@@ -3662,6 +3867,7 @@ export interface ApplicationsSelect<T extends boolean = true> {
     | T
     | {
         originalWork?: T;
+        notCopy?: T;
         accurate?: T;
         consentProcessing?: T;
         consentedAt?: T;
@@ -3678,10 +3884,12 @@ export interface ApplicationsSelect<T extends boolean = true> {
         role?: T;
         organisation?: T;
         phone?: T;
+        country?: T;
         city?: T;
         state?: T;
         website?: T;
         gstin?: T;
+        proof?: T;
         interest?: T;
         message?: T;
       };
@@ -3689,11 +3897,89 @@ export interface ApplicationsSelect<T extends boolean = true> {
     | T
     | {
         consentProcessing?: T;
+        accurate?: T;
         privacyNoticeVersion?: T;
         agreementVersion?: T;
         agreedAt?: T;
         agreementConfirmation?: T;
         agreementDigest?: T;
+      };
+  curator?:
+    | T
+    | {
+        fullName?: T;
+        email?: T;
+        phone?: T;
+        country?: T;
+        city?: T;
+        role?: T;
+        years?: T;
+        areas?: T;
+        languages?: T;
+        portfolioLink?: T;
+        projects?:
+          | T
+          | {
+              title?: T;
+              year?: T;
+              place?: T;
+              role?: T;
+              link?: T;
+              id?: T;
+            };
+        wants?: T;
+        idea?: T;
+        fee?: T;
+        start?: T;
+      };
+  curatorDeclarations?:
+    | T
+    | {
+        consentProcessing?: T;
+        adult?: T;
+        accurate?: T;
+        keepOnFile?: T;
+        privacyNoticeVersion?: T;
+      };
+  curatorFiles?:
+    | T
+    | {
+        kind?: T;
+        filename?: T;
+        contentType?: T;
+        size?: T;
+        storageKey?: T;
+        keyId?: T;
+        wrappedKey?: T;
+        id?: T;
+      };
+  curatorUpload?:
+    | T
+    | {
+        tokenHash?: T;
+        expiresAt?: T;
+        folder?: T;
+        files?: T;
+      };
+  curatorStatus?: T;
+  curatorProject?: T;
+  teamNotes?:
+    | T
+    | {
+        note?: T;
+        by?: T;
+        at?: T;
+        id?: T;
+      };
+  curatorEmails?:
+    | T
+    | {
+        kind?: T;
+        subject?: T;
+        body?: T;
+        by?: T;
+        at?: T;
+        id?: T;
       };
   consentRecord?:
     | T
@@ -3790,6 +4076,10 @@ export interface KycRecordsSelect<T extends boolean = true> {
   panNameSealed?: T;
   aadhaarLast4Sealed?: T;
   idMasked?: T;
+  passportSealed?: T;
+  passportNameSealed?: T;
+  passportCountry?: T;
+  passportExpiry?: T;
   idChoice?: T;
   otherIdKind?: T;
   aadhaarMasked?: T;
@@ -3804,15 +4094,26 @@ export interface KycRecordsSelect<T extends boolean = true> {
         mode?: T;
       };
   addressOnIdMatches?: T;
+  addressNote?: T;
   identityCode?: T;
   identityCodeIssuedAt?: T;
   identityCodeExpiresAt?: T;
+  identityCheck?:
+    | T
+    | {
+        sentAt?: T;
+        checkedAt?: T;
+        checkedBy?: T;
+      };
   accountNumberSealed?: T;
   ifscSealed?: T;
   holderNameSealed?: T;
   branchNameSealed?: T;
   accountMasked?: T;
   ifscMasked?: T;
+  bankLocation?: T;
+  bankCountry?: T;
+  currency?: T;
   bankName?: T;
   accountType?: T;
   nameMismatch?: T;
@@ -3838,6 +4139,9 @@ export interface KycRecordsSelect<T extends boolean = true> {
         pendingBranchNameSealed?: T;
         pendingAccountMasked?: T;
         pendingIfscMasked?: T;
+        pendingBankLocation?: T;
+        pendingBankCountry?: T;
+        pendingCurrency?: T;
         pendingBankName?: T;
         pendingAccountType?: T;
         requestedAt?: T;
@@ -3955,6 +4259,40 @@ export interface HelpTicketsSelect<T extends boolean = true> {
         keyId?: T;
         wrappedKey?: T;
         id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "enquiries_select".
+ */
+export interface EnquiriesSelect<T extends boolean = true> {
+  name?: T;
+  email?: T;
+  topic?: T;
+  inbox?: T;
+  message?: T;
+  status?: T;
+  resolvedAt?: T;
+  attachments?:
+    | T
+    | {
+        filename?: T;
+        contentType?: T;
+        size?: T;
+        storageKey?: T;
+        keyId?: T;
+        wrappedKey?: T;
+        id?: T;
+      };
+  upload?:
+    | T
+    | {
+        tokenHash?: T;
+        expiresAt?: T;
+        folder?: T;
+        files?: T;
       };
   updatedAt?: T;
   createdAt?: T;

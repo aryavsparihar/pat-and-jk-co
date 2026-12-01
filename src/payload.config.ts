@@ -7,6 +7,7 @@ import { buildConfig, PayloadRequest } from 'payload'
 import { fileURLToPath } from 'url'
 
 import { AccessRequests } from './collections/AccessRequests'
+import { Enquiries } from './collections/Enquiries'
 import { HelpTickets } from './collections/HelpTickets'
 import { Applications } from './collections/Applications'
 import { Categories } from './collections/Categories'
@@ -41,6 +42,7 @@ import { checkDatabaseRole } from './security/databaseRole'
 import { isCronRequest } from './security/secrets'
 import { isStaff } from './access/roles'
 import { defaultLexical } from '@/fields/defaultLexical'
+import { adminMessages } from '@/i18n/adminMessages'
 import { putStaffSessionFirst } from './security/strategyOrder'
 import { trustedOrigins } from './utilities/getURL'
 
@@ -55,6 +57,8 @@ const dirname = path.dirname(filename)
 const allowedOrigins = trustedOrigins()
 
 export default buildConfig({
+  // The admin panel's own messages, in the founder's wording (src/i18n/adminMessages.ts)
+  i18n: { translations: adminMessages },
   admin: {
     // Both media storage plugins' upload components, so switching store is only a setting
     // (src/storage/mediaPlugin.ts)
@@ -68,8 +72,17 @@ export default buildConfig({
       ],
       beforeLogin: ['@/components/admin/BeforeLogin'],
       beforeDashboard: ['@/components/admin/Welcome'],
-      afterNavLinks: ['@/components/admin/GuideNavLink'],
+      afterNavLinks: [
+        '@/components/admin/curators/CuratorsNavLink#CuratorsNavLink',
+        '@/components/admin/GuideNavLink',
+      ],
       views: {
+        // Guest curators, as the founder's AdminCurators design lays them out
+        curators: {
+          Component: '@/components/admin/curators/CuratorsView#CuratorsView',
+          path: '/curators',
+          meta: { title: 'Guest curators' },
+        },
         guide: {
           Component: '@/components/admin/GuideView#GuideView',
           path: '/guide',
@@ -82,7 +95,7 @@ export default buildConfig({
       },
     },
     meta: {
-      titleSuffix: ' — PJK Admin',
+      titleSuffix: ' | PJK Admin',
       icons: [{ rel: 'icon', type: 'image/svg+xml', url: '/favicon.svg' }],
     },
     importMap: {
@@ -157,6 +170,7 @@ export default buildConfig({
     AgreementExecutions,
     AccessRequests,
     HelpTickets,
+    Enquiries,
     SecurityEvents,
     LoginChallenges,
     RateLimits,

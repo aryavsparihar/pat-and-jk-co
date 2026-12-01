@@ -47,7 +47,8 @@ export const KycDocuments: CollectionConfig = {
       options: [
         { label: 'PAN card', value: 'pan-card' },
         { label: 'Masked Aadhaar', value: 'masked-aadhaar' },
-        { label: 'Passport, voter ID or driving licence', value: 'other-id' },
+        { label: 'Passport photo page', value: 'passport-page' },
+        { label: 'Second ID, checked by hand', value: 'other-id' },
         { label: 'Proof of address', value: 'address-proof' },
         { label: 'Cancelled cheque or passbook', value: 'bank-proof' },
         { label: 'Photo of the artist holding their code', value: 'identity-photo' },
@@ -162,7 +163,10 @@ export const KycDocuments: CollectionConfig = {
           if (error instanceof KycError)
             return Response.json({ message: error.message }, { status: error.status })
           req.payload.logger.error({ err: error, msg: 'KYC document download failed' })
-          return Response.json({ message: 'The document could not be opened.' }, { status: 500 })
+          return Response.json(
+            { message: 'The document could not be opened. Please try again.' },
+            { status: 500 },
+          )
         }
       },
     },

@@ -220,22 +220,35 @@ export const decisionEmail = async (
   }
 
   if (decision === 'approve') {
-    const id = application.issuedId ?? ''
+    // The member ID is issued when the agreement is signed (src/members/issueId.ts), but it is the
+    // application number's, so it can be named now (the founder, 1 December 2026)
+    const { memberIdToIssue } = await import('./issueId')
+    const memberId = await memberIdToIssue(
+      payload,
+      artist ? 'artist' : 'partner',
+      application.reference,
+    )
+    const idLabel = artist ? 'Your Artist ID' : 'Your Trade Partner ID'
     return buildEmail({
-      subject: `Welcome to ${BRAND} | ${artist ? 'Artist' : 'Trade'} Application Approved`,
-      preheader: `Your application has been approved. Your ${artist ? 'Artist' : 'Partner'} ID is ${id}.`,
+      subject: `Your ${artist ? 'artist' : 'trade'} application to ${BRAND} is approved (${application.reference})`,
+      preheader: 'We would like to work with you. Please confirm who you are.',
       parts: [
         {
           kind: 'paragraph',
-          text: `We are pleased to inform you that your application to join ${BRAND} as ${artist ? 'a represented artist' : 'a Trade Partner'} has been approved. We are delighted to welcome you.`,
+          text: `We would like to work with you. Your application to join ${BRAND} as ${artist ? 'an artist' : 'a trade partner'} is approved.`,
         },
-        { kind: 'reference', label: artist ? 'Your Artist ID' : 'Your Partner ID', value: id },
         {
           kind: 'paragraph',
-          text: artist
-            ? 'Please retain this permanent ID and quote it whenever you write to us. You may now sign in to your account using a code sent to this email address to complete your agreement execution and profile onboarding.'
-            : 'Please retain this permanent ID and quote it whenever you write to us. You may now sign in to your account using a code sent to this email address to execute your Trade Partner Agreement and access your portal.',
+          text: 'Before we send our agreement, we need to be sure who you are. Sign in to your account and choose Confirm who you are. It takes about five minutes.',
         },
+        {
+          kind: 'paragraph',
+          text: memberId
+            ? `Once we have checked your details, the agreement is ready to sign in your account. ${idLabel} is below. It becomes active when you sign the agreement; please quote it whenever you write to us.`
+            : `Once we have checked your details, the agreement is ready to sign in your account. ${idLabel} is issued when you sign it.`,
+        },
+        { kind: 'reference', label: 'Application number', value: application.reference },
+        ...(memberId ? [{ kind: 'reference' as const, label: idLabel, value: memberId }] : []),
         { kind: 'link', label: 'Sign in', url: signInUrl() },
       ],
       footer,
@@ -702,7 +715,15 @@ export const notifyStaffOfPersonalChange = async (
     memberId,
     adminPath,
     member,
-  }: { what?: string; memberId: string; adminPath: string; member?: Member | null },
+    countryChange,
+  }: {
+    what?: string
+    memberId: string
+    adminPath: string
+    member?: Member | null
+    /** They gave an address in another country: the share and the ID we hold may change */
+    countryChange?: { from: string; to: string }
+  },
 ): Promise<boolean> => {
   const footer = await emailFooter(payload)
   const told = await deliver(
@@ -716,6 +737,14 @@ export const notifyStaffOfPersonalChange = async (
           kind: 'paragraph',
           text: `Member ${memberId} has updated their registered contact details (telephone, address, or email address). Please review the updated record in the admin panel.`,
         },
+        ...(countryChange
+          ? [
+              {
+                kind: 'paragraph' as const,
+                text: `Their country has changed from ${countryChange.from} to ${countryChange.to}. This can change their share of each sale and the ID we hold for them. Please write to them about both before anything changes; the record is flagged until you clear it.`,
+              },
+            ]
+          : []),
         { kind: 'link', label: 'Open member record', url: `${site()}${adminPath}` },
       ],
       footer,
@@ -755,6 +784,58 @@ export const notifyStaffOfPersonalChange = async (
  * kept appears only when the law made us keep their identity and payout records (a legal hold):
  * otherwise those were purged with everything else.
  */
+/**
+ * When the team suspends, restores or removes one of a member's IDs: the founder's own lines (1
+ * December 2026), in the master template, with a blind copy to business@ for the record.
+ */
+export const sendIdStandingEmail = async (
+  payload: Payload,
+  {
+    member,
+    role,
+    id,
+    standing,
+  }: {
+    member: Member
+    role: 'artist' | 'partner'
+    id: string
+    standing: 'suspended' | 'active' | 'removed'
+  },
+): Promise<boolean> => {
+  const kind = role === 'artist' ? 'Artist' : 'Trade Partner'
+  const copy = {
+    suspended: {
+      subject: `Your ${kind} ID ${id} has been suspended | ${BRAND}`,
+      text: `Your ${kind} ID ${id} has been suspended, so access to this account is paused. If you believe this is a mistake or would like more information, please write to hello@pjk.co.in and quote your ID.`,
+    },
+    active: {
+      subject: `Your ${kind} ID ${id} has been restored | ${BRAND}`,
+      text: `Your ${kind} ID ${id} has been restored, and you can sign in and use your account as usual.`,
+    },
+    removed: {
+      subject: `Your ${kind} ID ${id} has been closed | ${BRAND}`,
+      text: `Your ${kind} ID ${id} has been permanently closed and can no longer be used. Records we’re required by law to keep will be retained for the statutory period. For any questions, please write to hello@pjk.co.in and quote your ID.`,
+    },
+  }[standing]
+  return deliver(
+    payload,
+    { to: member.email, bcc: [BUSINESS_INBOX] },
+    buildEmail({
+      subject: copy.subject,
+      preheader: copy.text,
+      parts: [
+        { kind: 'paragraph', text: copy.text },
+        { kind: 'reference', label: `Your ${kind} ID`, value: id },
+        ...(standing === 'active'
+          ? [{ kind: 'link' as const, label: 'Sign in', url: signInUrl() }]
+          : []),
+      ],
+      footer: await emailFooter(payload),
+      recipient: await toMember(payload, member),
+    }),
+  )
+}
+
 export const sendAccountErased = async (
   payload: Payload,
   {
@@ -963,13 +1044,12 @@ export const notifyStaffOfWorksFolder = async (
   return told
 }
 
-/** 24 to business@, and 24B to the artist */
+/** 24 to business@ (24B, the receipt to the artist, is no longer sent) */
 export const notifyStaffOfReview = async (
   payload: Payload,
   {
     memberId,
     adminPath,
-    member,
   }: { what?: string; memberId: string; adminPath: string; member?: Member | null },
 ): Promise<boolean> => {
   const footer = await emailFooter(payload)
@@ -991,24 +1071,98 @@ export const notifyStaffOfReview = async (
       recipient: toBusiness,
     }),
   )
-  if (member?.email) {
-    await deliver(
-      payload,
-      { to: member.email },
-      buildEmail({
-        subject: `We have received your profile updates | ${BRAND}`,
-        preheader: `Your profile updates (${memberId}) are now under curation review.`,
-        parts: [
-          {
-            kind: 'paragraph',
-            text: `We have received the updates to your artist profile (${memberId}). Our curation team will review your changes and notify you by email once your updated profile is published on Phulhaar Gallery.`,
-          },
-          { kind: 'link', label: 'Your account', url: accountUrl() },
-        ],
-        footer,
-        recipient: await toMember(payload, member),
-      }),
-    )
-  }
+  // No receipt to the artist: the brief has no confirmation emails, and the page says it was sent
   return told
+}
+
+/**
+ * After the team has checked who someone is: their agreement is ready to sign in their account.
+ * Their member ID is issued when they sign it.
+ */
+export const sendAgreementReady = async (
+  payload: Payload,
+  { member, kinds }: { member: Member; kinds: ('artist' | 'partner')[] },
+): Promise<boolean> =>
+  deliver(
+    payload,
+    { to: member.email },
+    buildEmail({
+      subject: `Your agreement with ${BRAND} is ready to sign`,
+      preheader: 'We have checked your details. Your agreement is ready to sign in your account.',
+      parts: [
+        {
+          kind: 'paragraph',
+          text: 'Thank you for confirming who you are. We have checked your details, and your agreement is ready to read and sign in your account.',
+        },
+        {
+          kind: 'paragraph',
+          text: 'Your member ID is issued when you sign. Please quote it whenever you write to us.',
+        },
+        ...kinds.map((kind) => ({
+          kind: 'link' as const,
+          label: kind === 'artist' ? 'Read and sign the artist agreement' : 'Read and sign the trade agreement',
+          url: `${site()}/collaborate/${kind === 'artist' ? 'artist-agreement' : 'trade-agreement'}`,
+        })),
+      ],
+      footer: await emailFooter(payload),
+      recipient: await toMember(payload, member),
+    }),
+  )
+
+/** The team needs something more before they can check who someone is: what, in their words */
+export const sendIdentityReturned = async (
+  payload: Payload,
+  { member, note }: { member: Member; note: string },
+): Promise<boolean> =>
+  deliver(
+    payload,
+    { to: member.email },
+    buildEmail({
+      subject: `We have a question about your details | ${BRAND}`,
+      preheader: 'Please look again at Confirm who you are in your account.',
+      parts: [
+        {
+          kind: 'paragraph',
+          text: 'Thank you for sending your details. Before we can check them, we need something more:',
+        },
+        { kind: 'reference', label: 'Note from our team', value: note },
+        {
+          kind: 'paragraph',
+          text: 'Please sign in, open Confirm who you are, make the change and send it again. We never ask for documents by email.',
+        },
+        { kind: 'link', label: 'Confirm who you are', url: `${site()}/account/verify` },
+      ],
+      footer: await emailFooter(payload),
+      recipient: await toMember(payload, member),
+    }),
+  )
+
+/** Someone approved has sent "Confirm who you are": to business@, to check and mark as checked */
+export const notifyStaffOfIdentity = async (
+  payload: Payload,
+  { application, recordId }: { application: Application; recordId: number },
+): Promise<boolean> => {
+  const who = applicantName(application) || 'An approved applicant'
+  return deliver(
+    payload,
+    { to: BUSINESS_INBOX },
+    buildEmail({
+      subject: `Identity to check: ${application.reference}`,
+      preheader: `${who} has sent their identity details for checking.`,
+      parts: [
+        {
+          kind: 'paragraph',
+          text: `${who} (${application.type === 'artist' ? 'artist' : 'trade partner'}) has sent their identity details for checking. Their agreement unlocks once a KYC reviewer marks them as checked.`,
+        },
+        { kind: 'reference', label: 'Application', value: application.reference },
+        {
+          kind: 'link',
+          label: 'Open the identity record',
+          url: `${site()}/admin/collections/kyc-records/${recordId}`,
+        },
+      ],
+      footer: await emailFooter(payload),
+      recipient: toBusiness,
+    }),
+  )
 }

@@ -44,12 +44,12 @@ export const generateMeta = ({
       (doc && 'name' in doc ? doc.name : doc && 'title' in doc ? doc.title : undefined),
   )
   const isHome = path === '/'
-  // An SEO title that already names the site ("… | PAT & J.K. Co.") is used as written, rather
-  // than having the layout's "— PAT & J.K. Co." appended a second time
+  // An SEO title that already names the site ("PAT & J.K. Co. | …") is used as written, rather
+  // than having the layout's "| PAT & J.K. Co." appended a second time
   const title = isHome
     ? {
         absolute:
-          tidy(doc?.meta?.title) || [siteName, settings?.tagline].filter(Boolean).join(' — '),
+          tidy(doc?.meta?.title) || [siteName, settings?.tagline].filter(Boolean).join(' | '),
       }
     : namesSite(docTitle, siteName)
       ? { absolute: docTitle }
@@ -77,7 +77,7 @@ export const generateMeta = ({
     openGraph: {
       type: doc && 'content' in doc && 'publishedAt' in doc ? 'article' : 'website',
       siteName,
-      title: typeof title === 'string' ? `${title} — ${siteName}` : title.absolute,
+      title: typeof title === 'string' ? `${title} | ${siteName}` : title.absolute,
       description: description ?? undefined,
       url,
       images: [{ url: image, width: 1200, height: 630 }],

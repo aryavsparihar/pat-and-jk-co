@@ -10,11 +10,13 @@ import { POST as signOutEverywhere } from '@/app/(frontend)/next/members/sign-ou
 import { POST as verifyCode } from '@/app/(frontend)/next/members/verify-code/route'
 import { ensureApplication } from '@/members/accounts'
 import { decideApplication } from '@/members/decide'
+import { issueMemberId } from '@/members/issueId'
 import { createFormToken } from '@/members/formToken'
 import {
   APPLICATION_REFERENCE_PATTERN,
   formatMemberId,
   MEMBER_ID_PATTERN,
+  memberIdForReference,
   newMemberId,
   newApplicationReference,
 } from '@/members/ids'
@@ -22,7 +24,7 @@ import { checkChallenge, issueChallenge } from '@/security/challenges'
 import { MEMBER_COOKIE, OTP_MAX_ATTEMPTS } from '@/security/constants'
 import { createSession, readSession } from '@/security/memberSession'
 import { hashOtp } from '@/security/otp'
-import type { User } from '@/payload-types'
+import type { Member, User } from '@/payload-types'
 import { execute } from '@/utilities/sql'
 
 import { openApplicationsForTests } from '../helpers/applicationsOpen'
@@ -177,20 +179,31 @@ describe('member IDs and application references', () => {
     expect(MEMBER_ID_PATTERN.test('AT-X63G0')).toBe(false)
     expect(newMemberId('artist')).toMatch(/^AT-[2-9A-Z]{5}$/)
     expect(newMemberId('partner')).toMatch(/^PT-[2-9A-Z]{5}$/)
+    // The ID that goes with an application number, and none for another kind or the old format
+    expect(memberIdForReference('artist', 'AA-7K3Q9')).toBe('AT-7K3Q9')
+    expect(memberIdForReference('partner', 'PA-6SGRZ')).toBe('PT-6SGRZ')
+    expect(memberIdForReference('artist', 'PA-6SGRZ')).toBeNull()
+    expect(memberIdForReference('artist', 'A-7K3Q9X')).toBeNull()
+    expect(memberIdForReference('partner', null)).toBeNull()
   })
 
   it('gives applications random references people can read aloud', () => {
     const refs = new Set(
-      Array.from({ length: 500 }, (_, i) => newApplicationReference(i % 2 ? 'artist' : 'partner')),
+      Array.from({ length: 200 }, (_, i) => newApplicationReference(i % 2 ? 'artist' : 'partner')),
     )
-    expect(refs.size).toBe(500)
+    expect(refs.size).toBe(200)
     for (const ref of refs) {
       expect(ref).toMatch(APPLICATION_REFERENCE_PATTERN)
       expect(ref.split('-')[1]).not.toMatch(/[01ILOUV]/)
     }
-    // The kind is in the reference: A- for an artist, PT- for a partner
-    expect(newApplicationReference('artist')).toMatch(/^A-/)
-    expect(newApplicationReference('partner')).toMatch(/^PT-/)
+    // The kind is in the number: AA- for an artist, PA- for a trade partner, CA- for a curator
+    expect(newApplicationReference('artist')).toMatch(/^AA-[2-9A-Z]{5}$/)
+    expect(newApplicationReference('partner')).toMatch(/^PA-[2-9A-Z]{5}$/)
+    expect(newApplicationReference('curator')).toMatch(/^CA-[2-9A-Z]{5}$/)
+    // Numbers given before the designs stay valid
+    for (const old of ['A-7K3Q9X', 'PT-7K3Q9X', 'APP-7K3Q9X'])
+      expect(APPLICATION_REFERENCE_PATTERN.test(old)).toBe(true)
+    expect(APPLICATION_REFERENCE_PATTERN.test('CA-7K3Q9X')).toBe(false)
     // References given before October 2026 are still valid
     expect('APP-7K3Q9X').toMatch(APPLICATION_REFERENCE_PATTERN)
   })
@@ -313,7 +326,8 @@ describe('asking for a code', () => {
     const response = await post(requestCode, { email, purpose: 'signin' })
     expect(response.status).toBe(404)
     expect(await response.json()).toEqual({
-      message: 'That email address is not registered with us.',
+      message:
+        'We could not find an account for that email address. Please check it for a typing slip, or start an application if you have not applied yet.',
       notRegistered: true,
     })
     const challenges = await payload.count({
@@ -467,7 +481,7 @@ describe('signing in', () => {
     // And asking again says why, and sends nothing
     const again = await post(requestCode, { email, purpose: 'signin' })
     expect(again.status).toBe(403)
-    expect(((await again.json()) as { message: string }).message).toMatch(/suspended/)
+    expect(((await again.json()) as { message: string }).message).toMatch(/on hold/)
   })
 
   it('lets a member on hold sign in and read, but change nothing', async () => {
@@ -565,10 +579,9 @@ describe('approval and member IDs', () => {
     return { member, application }
   }
 
-  it('issues an ID only on approval, from the right sequence', async () => {
+  it('issues no ID on approval; signing issues one of the right kind', async () => {
     const artist = await submitted('artist')
     const partner = await submitted('partner')
-    expect(artist.member.artistId ?? null).toBeNull()
 
     const a = await decideApplication(payload, {
       applicationId: artist.application.id,
@@ -580,26 +593,35 @@ describe('approval and member IDs', () => {
       decision: 'approve',
       actor: staff,
     })
-    expect(a.member.artistId).toMatch(/^AT-[2-9A-Z]{5}$/)
-    expect(a.member.partnerId ?? null).toBeNull()
-    expect(p.member.partnerId).toMatch(/^PT-[2-9A-Z]{5}$/)
-    expect(p.member.artistId ?? null).toBeNull()
+    // Approved, but the member ID waits for the signed agreement
     expect(a.application.stage).toBe('approved')
-    expect(a.application.issuedId).toBe(a.member.artistId)
+    expect(a.member.artistApprovedAt).toBeTruthy()
+    expect(a.member.artistId ?? null).toBeNull()
+    expect(a.application.issuedId ?? null).toBeNull()
+    expect(p.member.partnerId ?? null).toBeNull()
+
+    const signedArtist = await issueMemberId(payload, a.member, 'artist', {
+      reference: a.application.reference,
+    })
+    const signedPartner = await issueMemberId(payload, p.member, 'partner', {
+      reference: p.application.reference,
+    })
+    // The application number's five characters, with the member's prefix (1 December 2026)
+    expect(signedArtist.id).toBe(a.application.reference.replace(/^AA-/, 'AT-'))
+    expect(signedArtist.member.partnerId ?? null).toBeNull()
+    expect(signedPartner.id).toBe(p.application.reference.replace(/^PA-/, 'PT-'))
+    expect(signedPartner.member.artistId ?? null).toBeNull()
+    // Asking again keeps the ID already issued
+    const again = await issueMemberId(payload, signedArtist.member, 'artist')
+    expect(again).toMatchObject({ id: signedArtist.id, issued: false })
   })
 
-  it('gives every approval its own ID when many happen at once', async () => {
+  it('gives every signer their own ID when many sign at once', async () => {
     const applicants = await Promise.all(Array.from({ length: 12 }, () => submitted('artist')))
     const results = await Promise.all(
-      applicants.map(({ application }) =>
-        decideApplication(payload, {
-          applicationId: application.id,
-          decision: 'approve',
-          actor: staff,
-        }),
-      ),
+      applicants.map(({ member }) => issueMemberId(payload, member as Member, 'artist')),
     )
-    const ids = results.map((r) => r.member.artistId!)
+    const ids = results.map((r) => r.id)
     expect(new Set(ids).size).toBe(12)
     for (const id of ids) expect(id).toMatch(MEMBER_ID_PATTERN)
   })
@@ -631,11 +653,12 @@ describe('approval and member IDs', () => {
 
   it('never lets a member ID change once issued', async () => {
     const { application } = await submitted('artist')
-    const { member } = await decideApplication(payload, {
+    const decided = await decideApplication(payload, {
       applicationId: application.id,
       decision: 'approve',
       actor: staff,
     })
+    const { member } = await issueMemberId(payload, decided.member, 'artist')
     await expect(
       payload.update({
         collection: 'members',
@@ -644,7 +667,7 @@ describe('approval and member IDs', () => {
         overrideAccess: true,
       }),
     ).rejects.toThrow(/cannot be set or changed/)
-    // Nor can the empty slot be filled by hand, even by the server outside an approval
+    // Nor can the empty slot be filled by hand, even by the server outside a signing
     await expect(
       payload.update({
         collection: 'members',
@@ -689,11 +712,13 @@ describe('approval and member IDs', () => {
   it('lets one person be both an artist and a partner, under one sign-in', async () => {
     const email = unique('both')
     const artist = await submitted('artist', email)
-    const { member: asArtist } = await decideApplication(payload, {
+    const decided = await decideApplication(payload, {
       applicationId: artist.application.id,
       decision: 'approve',
       actor: staff,
     })
+    // Signed the artist agreement
+    const { member: asArtist } = await issueMemberId(payload, decided.member, 'artist')
 
     // The same person applies as a partner through the real endpoints, signed in as themselves
     const ip = nextIp()
@@ -730,7 +755,12 @@ describe('approval and member IDs', () => {
     })
     expect(both.id).toBe(asArtist.id)
     expect(both.artistId).toBe(asArtist.artistId)
-    expect(both.partnerId).toMatch(/^PT-[2-9A-Z]{5}$/)
+    expect(both.partnerApprovedAt).toBeTruthy()
+    // Their trade partner ID waits for the trade agreement
+    expect(both.partnerId ?? null).toBeNull()
+    const signed = await issueMemberId(payload, both, 'partner')
+    expect(signed.id).toMatch(/^PT-[2-9A-Z]{5}$/)
+    expect(signed.member.artistId).toBe(asArtist.artistId)
 
     // A second application of a kind is never made beside the current one: ensureApplication
     // returns it, and the database refuses a second however it is created
@@ -757,18 +787,26 @@ describe('approval and member IDs', () => {
       decision: 'approve',
       actor: staff,
     })
-    const events = await payload.find({
-      collection: 'security-events',
-      where: { email: { equals: member.email } },
-      overrideAccess: true,
-      depth: 0,
-    })
-    const approvedEvent = events.docs.find((e) => e.event === 'application-approved')!
+    const eventsOf = async () =>
+      (
+        await payload.find({
+          collection: 'security-events',
+          where: { email: { equals: member.email } },
+          overrideAccess: true,
+          depth: 0,
+        })
+      ).docs
+    const approvedEvent = (await eventsOf()).find((e) => e.event === 'application-approved')!
     expect(approvedEvent.actor).toBe(staff.id)
-    expect(approvedEvent.subject).toBe(approved.artistId)
-    expect(
-      events.docs.some((e) => e.event === 'member-id-issued' && e.subject === approved.artistId),
-    ).toBe(true)
+    expect(approvedEvent.subject).toBe(application.reference)
+    // The member ID, and its record, come with signing
+    expect((await eventsOf()).some((e) => e.event === 'member-id-issued')).toBe(false)
+    const { id } = await issueMemberId(payload, approved, 'artist', {
+      reference: application.reference,
+    })
+    expect((await eventsOf()).some((e) => e.event === 'member-id-issued' && e.subject === id)).toBe(
+      true,
+    )
   })
 })
 

@@ -36,19 +36,25 @@ const ROUTES: Record<string, 'public' | 'member' | 'staff' | 'secret' | 'token'>
   // Pages
   '/': 'public',
   '/[slug]': 'public',
+  '/about': 'public',
+  '/leadership': 'public',
   '/journal': 'public',
   '/journal/[slug]': 'public',
   '/ventures': 'public',
   '/ventures/[slug]': 'public',
+  '/ventures/phulhaar-gallery': 'public',
   '/collaborate': 'public',
   '/collaborate/artists': 'public',
   '/collaborate/partners': 'public',
+  // The guest curator form: no account is needed
+  '/collaborate/curators': 'public',
   '/collaborate/signin': 'public',
   // Open to all, but show the agreement only to a member with the right ID; others are asked to
   // sign in, or told the page is for approved members
   '/collaborate/artist-agreement': 'public',
   '/collaborate/trade-agreement': 'public',
   '/admin-access': 'public',
+  '/contact': 'public',
   '/help': 'public',
   '/robots.txt': 'public',
   '/sitemap.xml': 'public',
@@ -57,6 +63,8 @@ const ROUTES: Record<string, 'public' | 'member' | 'staff' | 'secret' | 'token'>
   '/account/profile': 'member',
   '/account/works': 'member',
   '/account/payouts': 'member',
+  // Confirm who you are, after approval
+  '/account/verify': 'member',
   // Reached from the "This was not me" link in an email; the token in the link is the key
   '/account/bank-change/cancel': 'token',
   '/admin/[[...segments]]': 'staff',
@@ -68,6 +76,15 @@ const ROUTES: Record<string, 'public' | 'member' | 'staff' | 'secret' | 'token'>
   '/next/phulhaar/staff/sign-in/request': 'secret',
   '/next/phulhaar/staff/sign-in/verify': 'secret',
   // Route handlers
+  // The contact form: the message, then its files in parts, each part carrying the message's
+  // one-off upload token
+  '/next/contact': 'public',
+  '/next/contact/part': 'public',
+  '/next/contact/finish': 'public',
+  // The guest curator form, the same way: the answers, then the portfolio and CV in parts
+  '/next/curators': 'public',
+  '/next/curators/part': 'public',
+  '/next/curators/finish': 'public',
   '/next/admin-gate/request-access': 'public',
   '/next/admin-gate/request-code': 'public',
   '/next/admin-gate/verify-code': 'public',
@@ -87,6 +104,7 @@ const ROUTES: Record<string, 'public' | 'member' | 'staff' | 'secret' | 'token'>
   '/next/members/sign-out-everywhere': 'member',
   '/next/members/kyc/bank-change/cancel': 'token',
   '/next/members/application': 'member',
+  '/next/members/application/delete-draft': 'member',
   '/next/members/application/partner': 'member',
   '/next/members/application/reapply': 'member',
   '/next/members/application/start': 'member',
@@ -144,6 +162,8 @@ const COLLECTIONS: Record<string, 'public' | 'own' | 'staff' | 'self' | 'admin' 
     'access-requests': 'admin',
     // Ticket numbers and the kind of request only; written by the Help Center, never through the API
     'help-tickets': 'staff',
+    // Contact messages: written by the contact page, never through the API
+    enquiries: 'staff',
     'security-events': 'admin',
     'login-challenges': 'none',
     'rate-limits': 'none',
@@ -170,6 +190,8 @@ const ACTIONS: { path: string; who: 'staff' | 'kyc' }[] = [
   { path: '/api/kyc-records/999999999/request-payout-details', who: 'kyc' },
   { path: '/api/kyc-records/999999999/record-withdrawal', who: 'kyc' },
   { path: '/api/kyc-records/999999999/legal-hold', who: 'kyc' },
+  { path: '/api/kyc-records/999999999/identity-checked', who: 'kyc' },
+  { path: '/api/kyc-records/999999999/identity-returned', who: 'kyc' },
   { path: '/api/kyc-documents/999999999/download', who: 'kyc' },
   { path: '/api/agreement-executions/999999999/download', who: 'kyc' },
   { path: '/api/agreement-executions/999999999/countersign', who: 'kyc' },
@@ -265,6 +287,7 @@ test('public pages open for everyone', async () => {
     '/collaborate/artists',
     '/collaborate/signin',
     '/admin-access',
+    '/contact',
     '/help',
     '/robots.txt',
     '/sitemap.xml',
@@ -282,6 +305,7 @@ test('account pages are for the signed-in member only, typed straight in or not'
     '/account/profile',
     '/account/works',
     '/account/payouts',
+    '/account/verify',
   ]) {
     for (const who of ['anonymous', 'expired', 'editor', 'admin'] as const) {
       const response = await call('GET', url, who)

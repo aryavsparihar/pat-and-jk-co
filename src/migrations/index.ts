@@ -47,6 +47,15 @@ import * as migration_20261113_190000_remove_values_page from './20261113_190000
 import * as migration_20261123_175146_help_ticket_status from './20261123_175146_help_ticket_status';
 import * as migration_20261123_185440_per_id_standing from './20261123_185440_per_id_standing';
 import * as migration_20261126_084142_help_ticket_follow_ups from './20261126_084142_help_ticket_follow_ups';
+import * as migration_20261127_142211_journal_signature_and_categories from './20261127_142211_journal_signature_and_categories';
+import * as migration_20261127_153939_member_country_change from './20261127_153939_member_country_change';
+import * as migration_20261128_011652_contact_messages from './20261128_011652_contact_messages';
+import * as migration_20261128_111507_artist_application_redesign from './20261128_111507_artist_application_redesign';
+import * as migration_20261128_114125_trade_application_redesign from './20261128_114125_trade_application_redesign';
+import * as migration_20261128_115403_guest_curators from './20261128_115403_guest_curators';
+import * as migration_20261128_115500_applications_member_unless_curator from './20261128_115500_applications_member_unless_curator';
+import * as migration_20261128_123032_identity_after_approval from './20261128_123032_identity_after_approval';
+import * as migration_20261128_124235_payouts_abroad from './20261128_124235_payouts_abroad';
 
 export const migrations = [
   {
@@ -292,6 +301,51 @@ export const migrations = [
   {
     up: migration_20261126_084142_help_ticket_follow_ups.up,
     down: migration_20261126_084142_help_ticket_follow_ups.down,
-    name: '20261126_084142_help_ticket_follow_ups'
+    name: '20261126_084142_help_ticket_follow_ups',
+  },
+  {
+    up: migration_20261127_142211_journal_signature_and_categories.up,
+    down: migration_20261127_142211_journal_signature_and_categories.down,
+    name: '20261127_142211_journal_signature_and_categories',
+  },
+  {
+    up: migration_20261127_153939_member_country_change.up,
+    down: migration_20261127_153939_member_country_change.down,
+    name: '20261127_153939_member_country_change',
+  },
+  {
+    up: migration_20261128_011652_contact_messages.up,
+    down: migration_20261128_011652_contact_messages.down,
+    name: '20261128_011652_contact_messages',
+  },
+  {
+    up: migration_20261128_111507_artist_application_redesign.up,
+    down: migration_20261128_111507_artist_application_redesign.down,
+    name: '20261128_111507_artist_application_redesign',
+  },
+  {
+    up: migration_20261128_114125_trade_application_redesign.up,
+    down: migration_20261128_114125_trade_application_redesign.down,
+    name: '20261128_114125_trade_application_redesign',
+  },
+  {
+    up: migration_20261128_115403_guest_curators.up,
+    down: migration_20261128_115403_guest_curators.down,
+    name: '20261128_115403_guest_curators',
+  },
+  {
+    up: migration_20261128_115500_applications_member_unless_curator.up,
+    down: migration_20261128_115500_applications_member_unless_curator.down,
+    name: '20261128_115500_applications_member_unless_curator',
+  },
+  {
+    up: migration_20261128_123032_identity_after_approval.up,
+    down: migration_20261128_123032_identity_after_approval.down,
+    name: '20261128_123032_identity_after_approval',
+  },
+  {
+    up: migration_20261128_124235_payouts_abroad.up,
+    down: migration_20261128_124235_payouts_abroad.down,
+    name: '20261128_124235_payouts_abroad'
   },
 ];

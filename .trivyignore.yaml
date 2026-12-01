@@ -8,7 +8,7 @@ vulnerabilities:
       braces 3.0.3, through chokidar in sass (file watching at build time): stack overflow on
       deeply nested glob patterns. No fixed version exists; it only ever matches globs from our own
       build configuration, never anything a visitor sends.
-    expired_at: 2026-12-01
+    expired_at: 2026-12-31
   - id: CVE-2026-112366
     paths:
       - pnpm-lock.yaml
@@ -16,7 +16,7 @@ vulnerabilities:
       picomatch 2.3.2 and 4.0.7 (GHSA-fc5q-39xc-vjpf), through chokidar in sass and tinyglobby in
       Payload's type generator, both build tooling: slow matching on crafted extglob patterns. No
       fixed version exists; the patterns are always our own, never anything a visitor sends.
-    expired_at: 2026-12-01
+    expired_at: 2026-12-31
   - id: CVE-2026-115887
     paths:
       - pnpm-lock.yaml
@@ -27,3 +27,12 @@ vulnerabilities:
       and nothing here uses that scalar, so no input ever reaches it. Look again when Payload
       moves to graphql-scalars 2.
     expired_at: 2026-12-15
+  - id: CVE-2026-137199
+    paths:
+      - pnpm-lock.yaml
+    statement: >-
+      cross-spawn 7.0.6 (GHSA-ghv9-86vm-4v8m), through cross-env, execa and @vercel/oidc: command
+      injection when spawning Windows batch files. The site and CI run on Linux and never spawn a
+      batch file. The fix, 7.1.2, is younger than minimumReleaseAge until 6 December; then
+      override cross-spawn to ^7.1.2 and remove this entry.
+    expired_at: 2026-12-06

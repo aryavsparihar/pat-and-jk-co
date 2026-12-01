@@ -14,12 +14,23 @@ export const DecisionPanel: React.FC = () => {
   const { id } = useDocumentInfo()
   const stage = useFormFields(([fields]) => fields.stage?.value as string | undefined)
   const issued = useFormFields(([fields]) => fields.issuedId?.value as string | undefined)
+  const type = useFormFields(([fields]) => fields.type?.value as string | undefined)
   const router = useRouter()
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
 
   if (!id) return null
+  // A guest curator is answered from the Curators screen, with its own emails
+  if (type === 'curator')
+    return (
+      <div style={{ marginBottom: 'var(--base)' }}>
+        <p className="field-label">Guest curator</p>
+        <p>
+          <a href={`/admin/curators?selected=${id}`}>Open on the Curators screen</a>
+        </p>
+      </div>
+    )
   const decidable =
     stage === 'submitted' || stage === 'under-review' || stage === 'changes-requested'
 
@@ -51,14 +62,17 @@ export const DecisionPanel: React.FC = () => {
     })
     const body = (await response.json().catch(() => ({}))) as { message?: string }
     setBusy(false)
-    if (!response.ok) return setMessage(body.message ?? 'That could not be saved.')
+    if (!response.ok)
+      return setMessage(body.message ?? 'That could not be saved. Please try again.')
     setMessage('Marked as under review. The applicant sees it is being read.')
     router.refresh()
   }
 
   const decide = async (decision: 'approve' | 'reject' | 'request-changes') => {
     if (decision !== 'approve' && !note.trim()) {
-      setMessage('Write a note to the applicant first: it is sent to them with the decision.')
+      setMessage(
+        'Please write a note to the applicant first. It is sent to them with the decision.',
+      )
       return
     }
     const confirmations = {
@@ -81,11 +95,12 @@ export const DecisionPanel: React.FC = () => {
       memberId?: string
     }
     setBusy(false)
-    if (!response.ok) return setMessage(body.message ?? 'The decision could not be saved.')
+    if (!response.ok)
+      return setMessage(body.message ?? 'The decision could not be saved. Please try again.')
     setMessage(
       body.memberId
         ? `Approved. Member ID ${body.memberId}.`
-        : 'Done. The applicant has been emailed.',
+        : 'Done. The applicant has been emailed. Once approved, they confirm who they are next; their member ID is issued when they sign.',
     )
     router.refresh()
   }
@@ -182,7 +197,7 @@ const Declined: React.FC<{ id: number | string }> = ({ id }) => {
     })
     const body = (await response.json().catch(() => ({}))) as { message?: string }
     setBusy(false)
-    if (!response.ok) return setMessage(body.message ?? 'That could not be done.')
+    if (!response.ok) return setMessage(body.message ?? 'That could not be done. Please try again.')
     setMessage('Done. They can apply again when they next sign in.')
     router.refresh()
   }

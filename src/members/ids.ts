@@ -3,16 +3,20 @@ import { randomInt } from 'node:crypto'
 /**
  * The two kinds of identifier a member meets.
  *
- * Member IDs (AT-X63G8, PT-8GH37) are issued on approval: the prefix for the kind and five random
- * characters, checked against every ID already given out (a deleted person keeps theirs), with
- * the column's unique index as the backstop. Random rather than counted, so an ID says nothing
- * about how many members there are. IDs issued before November 2026 (AT000001, from a Postgres
+ * Member IDs (AT-X63G8, PT-8GH37) are issued when the agreement is signed. They carry the five
+ * characters of the application number (AA-X63G8 becomes AT-X63G8), so the approval email can name
+ * the ID before it is issued; should that one be taken, five random characters instead. Either way
+ * it is checked against every ID already given out (a deleted person keeps theirs), with the
+ * column's unique index as the backstop. Never counted, so an ID says nothing about how many
+ * members there are. IDs issued before November 2026 (AT000001, from a Postgres
  * sequence per kind) stay as they were.
  *
- * Application references exist from the first step and stay with the person for good: A-7K3Q9X
- * for an artist, PT-7K3Q9X for a partner (APP-7K3Q9X before October 2026, kept as they were).
- * They are random rather than sequential so they reveal nothing about how many people have
- * applied, and use an alphabet without the characters people misread or mistype (0/O, 1/I/L, U/V).
+ * Application numbers exist from the first step and stay with the application for good: AA-7K3Q9
+ * for an artist, PA-6SGRZ for a trade partner and CA-7KD2M for a guest curator (the founder's
+ * designs, November 2026). Earlier ones (A-7K3Q9X, PT-7K3Q9X, and APP-7K3Q9X before October 2026)
+ * stay as they were. They are random rather than sequential so they reveal nothing about how many
+ * people have applied, and use an alphabet without the characters people misread or mistype
+ * (0/O, 1/I/L, U/V).
  */
 
 export type MemberKind = 'artist' | 'partner'
@@ -45,11 +49,33 @@ const randomCode = (length: number): string => {
 /** AT-X63G8 or PT-8GH37: 29^5, about 20 million of each kind. The caller checks it is unused. */
 export const newMemberId = (kind: MemberKind): string =>
   `${MEMBER_ID_PREFIX[kind]}-${randomCode(5)}`
-export const APPLICATION_REFERENCE_PREFIX: Record<MemberKind, string> = {
-  artist: 'A',
-  partner: 'PT',
+
+/**
+ * The member ID that goes with an application number: the same five characters, with the
+ * member's prefix (AA-7K3Q9 becomes AT-7K3Q9, PA-6SGRZ becomes PT-6SGRZ). The founder asked on 1
+ * December 2026 for the ID to be the application's, so the approval email can tell them what it
+ * will be. Null for an application number of another kind or of the older, longer format.
+ */
+export const memberIdForReference = (
+  kind: MemberKind,
+  reference: string | null | undefined,
+): string | null => {
+  const prefix = kind === 'artist' ? 'AA' : 'PA'
+  const match = new RegExp(`^${prefix}-([${REFERENCE_ALPHABET}]{5})$`).exec(reference ?? '')
+  return match ? `${MEMBER_ID_PREFIX[kind]}-${match[1]}` : null
 }
-export const APPLICATION_REFERENCE_PATTERN = new RegExp(`^(A|PT|APP)-[${REFERENCE_ALPHABET}]{6}$`)
+/** Every kind of application: the two that lead to a member ID, and guest curators */
+export type ApplicationKind = MemberKind | 'curator'
+
+export const APPLICATION_REFERENCE_PREFIX: Record<ApplicationKind, string> = {
+  artist: 'AA',
+  partner: 'PA',
+  curator: 'CA',
+}
+/** AA-, PA- or CA- and five characters; or the earlier A-, PT- or APP- and six */
+export const APPLICATION_REFERENCE_PATTERN = new RegExp(
+  `^((AA|PA|CA)-[${REFERENCE_ALPHABET}]{5}|(A|PT|APP)-[${REFERENCE_ALPHABET}]{6})$`,
+)
 
 /**
  * The code an artist writes by hand, with their name, and photographs themselves holding: proof
@@ -61,9 +87,12 @@ export const newIdentityCode = (): string => {
   return `${code.slice(0, 3)}-${code.slice(3)}`
 }
 
-/** A-7K3Q9X or PT-7K3Q9X: 29^6, about 600 million each, so a clash is rare and simply retried */
-export const newApplicationReference = (kind: MemberKind): string =>
-  `${APPLICATION_REFERENCE_PREFIX[kind]}-${randomCode(6)}`
+/**
+ * AA-7K3Q9, PA-6SGRZ or CA-7KD2M: 29^5, about 20 million of each kind. A clash is rare, and the
+ * unique index refuses it, so the caller simply tries again
+ */
+export const newApplicationReference = (kind: ApplicationKind): string =>
+  `${APPLICATION_REFERENCE_PREFIX[kind]}-${randomCode(5)}`
 
 /**
  * A Help Center ticket: five characters from the unambiguous alphabet, like 7K3Q9 (29^5, about

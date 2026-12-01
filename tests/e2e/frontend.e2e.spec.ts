@@ -5,9 +5,12 @@ test.describe('Frontend', () => {
   test('homepage shows the PJK brand and navigation', async ({ page }) => {
     await page.goto('/')
     await expect(page).toHaveTitle(/PAT & J\.K\. Co\./)
-    await expect(page.locator('h1').first()).toContainText('umbrella our ventures')
+    await expect(page.locator('h1').first()).toHaveText(
+      'A House for Art and Craft, and for the names behind it',
+    )
     const nav = page.getByRole('navigation', { name: 'Main' })
-    for (const label of ['About', 'Ventures', 'Leadership', 'Journal', 'Collaborate']) {
+    // The founder's six links, in his order (src/components/SiteHeader)
+    for (const label of ['About', 'Ventures', 'Leadership', 'Journal', 'Work with us', 'Contact']) {
       await expect(nav.getByRole('link', { name: label })).toBeVisible()
     }
   })

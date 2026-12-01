@@ -5,9 +5,12 @@ import {
   addressStepSchema,
   fieldErrors,
   partnerSchema,
+  TRADE_ROLES,
   portfolioSchema,
   portfolioWorkSchema,
   practiceSchema,
+  TAKEN_MEDIUMS,
+  experienceLabel,
 } from '@/members/forms/schemas'
 import { STATES_AND_TERRITORIES } from '@/members/forms/india'
 import {
@@ -125,7 +128,164 @@ describe('step schemas', () => {
     const wrongPin = addressStepSchema.safeParse({
       residence: { ...residence, postalCode: '84101' },
     })
-    expect(fieldErrors(wrongPin.error!)['residence.postalCode']).toMatch(/six digits/)
+    expect(fieldErrors(wrongPin.error!)['residence.postalCode']).toBe(
+      'A PIN code is six digits, for example 184101.',
+    )
+  })
+
+  it('write an address the way its country does', () => {
+    const london = {
+      country: 'United Kingdom',
+      postalCode: 'sw1a 1aa',
+      line1: '10 Example Street',
+      city: 'London',
+      district: 'left over from India',
+      state: '',
+    }
+    const parsed = addressStepSchema.safeParse({ residence: london, correspondenceSame: true })
+    expect(parsed.success).toBe(true)
+    // No district outside India, the postcode in capitals, and an empty county left out
+    expect(parsed.data!.residence).toMatchObject({ postalCode: 'SW1A 1AA', city: 'London' })
+    expect(parsed.data!.residence).not.toHaveProperty('district', expect.anything())
+    expect(parsed.data!.residence.state).toBeUndefined()
+
+    const dubai = { country: 'United Arab Emirates', line1: 'Villa 4, Street 12', city: 'Dubai' }
+    const noEmirate = addressStepSchema.safeParse({ residence: dubai })
+    expect(fieldErrors(noEmirate.error!)['residence.state']).toBe('Please add your emirate.')
+    const withEmirate = addressStepSchema.safeParse({
+      residence: { ...dubai, state: 'Dubai', postalCode: '00000' },
+    })
+    expect(withEmirate.success).toBe(true)
+    // The UAE has no postal codes, so none is kept
+    expect(withEmirate.data!.residence.postalCode).toBeUndefined()
+
+    const nowhere = addressStepSchema.safeParse({ residence: { ...london, country: 'Narnia' } })
+    expect(fieldErrors(nowhere.error!)['residence.country']).toBe('Please choose your country.')
+  })
+
+  it('take the postal address with its own country, in one box', () => {
+    const residence = {
+      line1: 'House 1, Example Lane',
+      city: 'Kathua',
+      district: 'Kathua',
+      state: 'Jammu and Kashmir',
+      postalCode: '184101',
+      country: 'India',
+    }
+    const empty = addressStepSchema.safeParse({
+      residence,
+      correspondenceSame: false,
+      correspondence: { country: 'United States' },
+    })
+    const errors = fieldErrors(empty.error!)
+    expect(errors['correspondence.line1']).toBe('Please add the address where we should send post.')
+    expect(errors['correspondence.postalCode']).toBe('Please add your ZIP code.')
+    expect(errors['correspondence.state']).toBe('Please add your state.')
+    const full = addressStepSchema.safeParse({
+      residence,
+      correspondenceSame: false,
+      correspondence: {
+        country: 'United States',
+        line1: '1 Example Avenue\nApartment 2',
+        city: 'New York',
+        postalCode: '10001',
+        state: 'New York',
+      },
+    })
+    expect(full.success).toBe(true)
+  })
+
+  it('take a phone number as a country code and a number', () => {
+    const about = {
+      legalName: 'Example Person',
+      displayName: 'Example',
+      dateOfBirth: '1990-01-01',
+      consentProcessing: true,
+    }
+    const parse = (phone: string) => aboutSchema.safeParse({ ...about, phone })
+    expect(parse('+44 07911 123456').data?.phone).toBe('+447911123456')
+    expect(parse('+91 98765 43210').data?.phone).toBe('+919876543210')
+    // A number saved before the country code picker was Indian
+    expect(parse('9876543210').data?.phone).toBe('+919876543210')
+    expect(fieldErrors(parse('+91 98765').error!).phone).toBe(
+      'That number looks too short for India. Please check it.',
+    )
+    expect(fieldErrors(parse('').error!).phone).toBe('Please add a phone number.')
+  })
+
+  it('ask for consent to the notice in step 1, and no longer for a language', () => {
+    const about = {
+      legalName: 'Example Person',
+      displayName: 'Example',
+      dateOfBirth: '1990-01-01',
+      phone: '+91 98765 43210',
+    }
+    expect(aboutSchema.safeParse({ ...about, consentProcessing: true }).success).toBe(true)
+    expect(fieldErrors(aboutSchema.safeParse(about).error!).consentProcessing).toBe(
+      'Please tick the box to give your consent, so that we can check your details and, if we work together, pay you.',
+    )
+    const young = new Date()
+    young.setFullYear(young.getFullYear() - 17)
+    expect(
+      fieldErrors(
+        aboutSchema.safeParse({
+          ...about,
+          consentProcessing: true,
+          dateOfBirth: young.toISOString().slice(0, 10),
+        }).error!,
+      ).dateOfBirth,
+    ).toMatch(/^Thank you for thinking of us. Phulhaar can only represent artists who are 18/)
+    expect(
+      fieldErrors(
+        aboutSchema.safeParse({ ...about, consentProcessing: true, dateOfBirth: '1990-02-31' })
+          .error!,
+      ).dateOfBirth,
+    ).toBe('Please choose your date of birth from the calendar.')
+  })
+
+  it('offer only original, hand-made media and the new price bands', () => {
+    const base = {
+      mediums: ['painting'],
+      stylesThemes:
+        'Landscapes of the Shivalik foothills, painted outdoors in every season, in oil and watercolour.',
+      yearsPractising: 6,
+      bio: 'A painter working in oils and watercolour. '.repeat(6),
+      priceRange: 'under-10k',
+      recognitionNone: true,
+    }
+    expect(practiceSchema.safeParse(base).success).toBe(true)
+    // A draft started before the change still has photography: it is named, to be unticked
+    expect(
+      fieldErrors(
+        practiceSchema.safeParse({ ...base, mediums: ['painting', 'photography'] }).error!,
+      ).mediums,
+    ).toBe(
+      'Phulhaar takes original, hand-made work only, so Photography can no longer be chosen. Please untick it.',
+    )
+    expect(TAKEN_MEDIUMS.map((m) => m.label)).toEqual([
+      'Painting',
+      'Miniature painting',
+      'Drawing',
+      'Illustration',
+      'Calligraphy',
+      'Sculpture',
+      'Ceramics and pottery',
+      'Wood carving',
+      'Metalwork',
+      'Glass',
+      'Papier-mâché',
+      'Textile and fibre art',
+      'Embroidery',
+      'Folk and tribal art',
+      'Collage',
+      'Mixed media',
+      'Other',
+    ])
+    // The bands before the design can be read, but not chosen again
+    expect(practiceSchema.safeParse({ ...base, priceRange: 'not-sure' }).success).toBe(false)
+    expect(experienceLabel(4)).toBe('3 to 5 years')
+    expect(experienceLabel(0)).toBe('Less than a year')
+    expect(experienceLabel(40)).toBe('More than 10 years')
   })
 
   it('ask what "other" means, and hold the biography to its limit', () => {
@@ -181,7 +341,7 @@ describe('step schemas', () => {
         'Landscapes of the Shivalik foothills, painted outdoors in every season, in oil and watercolour.',
       yearsPractising: 3,
       bio: 'A potter working in local clay. '.repeat(9),
-      priceRange: 'not-sure',
+      priceRange: '10k-25k',
     }
     expect(fieldErrors(practiceSchema.safeParse(base).error!).recognition).toMatch(/None yet/)
     const entry = {
@@ -231,7 +391,7 @@ describe('step schemas', () => {
     ).toBe(false)
   })
 
-  it('take sizes with decimals in cm, inches or metres, and keep them in cm too', () => {
+  it('take sizes with decimals in cm or inches, and keep them in cm too', () => {
     const work = {
       image: 1,
       title: 'Untitled',
@@ -241,12 +401,29 @@ describe('step schemas', () => {
     const inches = portfolioWorkSchema.parse({ ...work, width: '12,5', height: 20, unit: 'in' })
     expect(inches).toMatchObject({ width: 12.5, unit: 'in', widthCm: 31.75, heightCm: 50.8 })
     expect(inches.depthCm).toBeUndefined()
+    // Metres are no longer offered; a work saved in them comes back in centimetres
     expect(
-      portfolioWorkSchema.parse({ ...work, width: 1.2, height: 0.8, depth: 0.05, unit: 'm' }),
-    ).toMatchObject({ widthCm: 120, heightCm: 80, depthCm: 5 })
+      fieldErrors(portfolioWorkSchema.safeParse({ ...work, width: 1, height: 1, unit: 'm' }).error!)
+        .unit,
+    ).toBe('Please choose centimetres or inches.')
     expect(
-      portfolioWorkSchema.safeParse({ ...work, width: 25, height: 1, unit: 'm' }).success,
+      portfolioWorkSchema.safeParse({ ...work, width: 2500, height: 1, unit: 'cm' }).success,
     ).toBe(false)
+    // For sale needs a price in whole rupees; not for sale keeps none
+    expect(
+      fieldErrors(
+        portfolioWorkSchema.safeParse({ ...work, width: 1, height: 1, forSale: true }).error!,
+      ).priceInr,
+    ).toBe('Please give the price in rupees, as a number.')
+    const notForSale = portfolioWorkSchema.parse({
+      ...work,
+      width: 1,
+      height: 1,
+      forSale: false,
+      priceInr: 5000,
+    })
+    expect(notForSale.priceInr).toBeUndefined()
+    expect('forSale' in notForSale).toBe(false)
     expect(
       portfolioWorkSchema.safeParse({
         ...work,
@@ -272,40 +449,44 @@ describe('step schemas', () => {
     expect(portfolioSchema.safeParse({ works: Array(11).fill(work) }).success).toBe(false)
   })
 
-  it('check a partner GSTIN only when one is given', () => {
+  it('check a trade GSTIN only when one is given, and only in India', () => {
     const partner = {
-      category: 'placement',
       subType: 'Interior designer',
       fullName: 'Ravi Example',
       role: 'Principal',
       phone: '+91 98765 43210',
+      country: 'India',
       city: 'Jammu',
       state: 'Jammu and Kashmir',
       interest: 'Placing original work in residential projects.',
-      message: 'We design homes in Jammu and would like to source art locally.',
     }
     expect(partnerSchema.safeParse(partner).success).toBe(true)
     expect(partnerSchema.safeParse({ ...partner, gstin: '27AAPFU0939F1ZW' }).success).toBe(false)
     expect(partnerSchema.safeParse({ ...partner, subType: 'Gallery' }).success).toBe(false)
+    const abroad = { ...partner, country: 'France', state: '', phone: '+33 6 12 34 56 78' }
+    expect(partnerSchema.safeParse({ ...abroad, gstin: 'FR 40 303 265 045' }).success).toBe(true)
+    expect(partnerSchema.safeParse({ ...abroad, gstin: '#####' }).success).toBe(false)
   })
 
-  it('offer art dealers and art consultants among curators and among partners', () => {
+  it('offer the nine trade roles of the design', () => {
     const partner = {
-      category: 'placement',
-      subType: 'Art dealer / art consultant',
+      subType: 'Curator buying for clients',
       fullName: 'Meera Example',
       role: 'Art consultant',
       phone: '+91 98765 43210',
+      country: 'India',
       city: 'Jammu',
       state: 'Jammu and Kashmir',
       interest: 'Finding original work for collectors I advise.',
-      message: 'I advise private collectors in Jammu and Delhi on contemporary work.',
     }
-    expect(partnerSchema.safeParse(partner).success).toBe(true)
-    expect(partnerSchema.safeParse({ ...partner, category: 'partnership' }).success).toBe(true)
-    expect(partnerSchema.safeParse({ ...partner, category: 'design-technology' }).success).toBe(
-      false,
-    )
+    expect(TRADE_ROLES).toHaveLength(9)
+    for (const subType of TRADE_ROLES)
+      expect(partnerSchema.safeParse({ ...partner, subType }).success).toBe(true)
+    expect(
+      partnerSchema.safeParse({ ...partner, subType: 'Art dealer / art consultant' }).success,
+    ).toBe(false)
+    // The state comes from India's list
+    expect(partnerSchema.safeParse({ ...partner, state: 'Kashmir' }).success).toBe(false)
   })
 })
 
