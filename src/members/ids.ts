@@ -3,10 +3,12 @@ import { randomInt } from 'node:crypto'
 /**
  * The two kinds of identifier a member meets.
  *
- * Member IDs (AT-X63G8, PT-8GH37) are issued when the agreement is signed: the prefix for the kind and five random
- * characters, checked against every ID already given out (a deleted person keeps theirs), with
- * the column's unique index as the backstop. Random rather than counted, so an ID says nothing
- * about how many members there are. IDs issued before November 2026 (AT000001, from a Postgres
+ * Member IDs (AT-X63G8, PT-8GH37) are issued when the agreement is signed. They carry the five
+ * characters of the application number (AA-X63G8 becomes AT-X63G8), so the approval email can name
+ * the ID before it is issued; should that one be taken, five random characters instead. Either way
+ * it is checked against every ID already given out (a deleted person keeps theirs), with the
+ * column's unique index as the backstop. Never counted, so an ID says nothing about how many
+ * members there are. IDs issued before November 2026 (AT000001, from a Postgres
  * sequence per kind) stay as they were.
  *
  * Application numbers exist from the first step and stay with the application for good: AA-7K3Q9
@@ -47,6 +49,21 @@ const randomCode = (length: number): string => {
 /** AT-X63G8 or PT-8GH37: 29^5, about 20 million of each kind. The caller checks it is unused. */
 export const newMemberId = (kind: MemberKind): string =>
   `${MEMBER_ID_PREFIX[kind]}-${randomCode(5)}`
+
+/**
+ * The member ID that goes with an application number: the same five characters, with the
+ * member's prefix (AA-7K3Q9 becomes AT-7K3Q9, PA-6SGRZ becomes PT-6SGRZ). The founder asked on 1
+ * December 2026 for the ID to be the application's, so the approval email can tell them what it
+ * will be. Null for an application number of another kind or of the older, longer format.
+ */
+export const memberIdForReference = (
+  kind: MemberKind,
+  reference: string | null | undefined,
+): string | null => {
+  const prefix = kind === 'artist' ? 'AA' : 'PA'
+  const match = new RegExp(`^${prefix}-([${REFERENCE_ALPHABET}]{5})$`).exec(reference ?? '')
+  return match ? `${MEMBER_ID_PREFIX[kind]}-${match[1]}` : null
+}
 /** Every kind of application: the two that lead to a member ID, and guest curators */
 export type ApplicationKind = MemberKind | 'curator'
 

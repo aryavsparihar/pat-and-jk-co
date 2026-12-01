@@ -16,6 +16,7 @@ import {
   APPLICATION_REFERENCE_PATTERN,
   formatMemberId,
   MEMBER_ID_PATTERN,
+  memberIdForReference,
   newMemberId,
   newApplicationReference,
 } from '@/members/ids'
@@ -178,6 +179,12 @@ describe('member IDs and application references', () => {
     expect(MEMBER_ID_PATTERN.test('AT-X63G0')).toBe(false)
     expect(newMemberId('artist')).toMatch(/^AT-[2-9A-Z]{5}$/)
     expect(newMemberId('partner')).toMatch(/^PT-[2-9A-Z]{5}$/)
+    // The ID that goes with an application number, and none for another kind or the old format
+    expect(memberIdForReference('artist', 'AA-7K3Q9')).toBe('AT-7K3Q9')
+    expect(memberIdForReference('partner', 'PA-6SGRZ')).toBe('PT-6SGRZ')
+    expect(memberIdForReference('artist', 'PA-6SGRZ')).toBeNull()
+    expect(memberIdForReference('artist', 'A-7K3Q9X')).toBeNull()
+    expect(memberIdForReference('partner', null)).toBeNull()
   })
 
   it('gives applications random references people can read aloud', () => {
@@ -599,9 +606,10 @@ describe('approval and member IDs', () => {
     const signedPartner = await issueMemberId(payload, p.member, 'partner', {
       reference: p.application.reference,
     })
-    expect(signedArtist.id).toMatch(/^AT-[2-9A-Z]{5}$/)
+    // The application number's five characters, with the member's prefix (1 December 2026)
+    expect(signedArtist.id).toBe(a.application.reference.replace(/^AA-/, 'AT-'))
     expect(signedArtist.member.partnerId ?? null).toBeNull()
-    expect(signedPartner.id).toMatch(/^PT-[2-9A-Z]{5}$/)
+    expect(signedPartner.id).toBe(p.application.reference.replace(/^PA-/, 'PT-'))
     expect(signedPartner.member.artistId ?? null).toBeNull()
     // Asking again keeps the ID already issued
     const again = await issueMemberId(payload, signedArtist.member, 'artist')
