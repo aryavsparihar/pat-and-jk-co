@@ -219,7 +219,7 @@ export async function generateMetadata({ params }: Args): Promise<Metadata> {
   return houseMetadata(
     host,
     '/',
-    'PAT & J.K. Co. — a house for art and craft',
+    'PAT & J.K. Co. | A House for Art and Craft',
     'A house for art and craft from Kathua, Jammu and Kashmir, in India’s far north. Its first venture is Phulhaar Gallery.',
   )
 }
