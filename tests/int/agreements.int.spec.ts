@@ -143,8 +143,9 @@ describe('signing the artist agreement', () => {
       phone: '+91 98765 43210',
       address: '7 Example Lane, Kathua, 184101',
     })
-    // The member ID is issued when they sign, not before
-    expect(body.signer.memberCode || null).toBeNull()
+    // The page names the ID they will be given, the five characters of their application number
+    // (the founder, 1 December 2026), but it is only issued when they sign
+    expect(body.signer.memberCode).toMatch(/^AT-[23456789ABCDEFGHJKMNPQRSTWXYZ]{5}$/)
     expect(member.artistId ?? null).toBeNull()
     // The page shows the PAN's mask, never the PAN
     expect(JSON.stringify(body)).not.toContain(FAKE.pan)

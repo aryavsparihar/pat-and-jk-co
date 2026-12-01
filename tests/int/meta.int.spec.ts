@@ -43,7 +43,7 @@ describe('page titles', () => {
 
   it('give the homepage the site name and tagline', () => {
     expect(titleOf({ title: 'Home' }, '/')).toEqual({
-      absolute: 'PAT and J.K. Co. — Art and craft',
+      absolute: 'PAT and J.K. Co. | Art and craft',
     })
   })
 })
