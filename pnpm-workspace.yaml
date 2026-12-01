@@ -51,6 +51,11 @@ auditConfig:
     # generator (both build tooling): slow matching on crafted extglob patterns. No fixed version
     # exists yet; the patterns are always our own, never anything a visitor sends. Review 2026-12-01
     - GHSA-fc5q-39xc-vjpf
+    # cross-spawn 7.0.6, through cross-env, execa and @vercel/oidc: command injection when spawning
+    # Windows batch files. The site and CI run on Linux and never spawn a batch file. The fix,
+    # 7.1.2, is younger than minimumReleaseAge until 6 December; then override cross-spawn to
+    # ^7.1.2 and remove this line. Review 2026-12-06
+    - GHSA-ghv9-86vm-4v8m
 
 # Small fixes to packages, until their authors make them. Each patch says why inside. When the
 # package is updated the patch must still apply, or the install fails and says so.
