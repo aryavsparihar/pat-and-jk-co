@@ -37,6 +37,9 @@ overrides:
   "sharp@<0.35.5": "0.35.5"
   # postcss and the bundler (build time): event-loop DoS from crafted source maps, GHSA-68fv-2mgg-jv7q
   "source-map-js@>=1.0.0 <1.2.2": "^1.2.2"
+  # Payload, Next and the Neon driver: memory exhaustion from unbounded automatic pong replies,
+  # GHSA-37g9-w4hg-h9qr, fixed in 8.23.0
+  "ws@>=8.0.0 <8.23.0": "^8.23.0"
 
 # Advisories that cannot be fixed yet, each with why it does not reach the site and a date to look
 # again. CI fails on any other high or critical advisory (.github/workflows/security.yml). The same

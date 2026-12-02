@@ -59,6 +59,7 @@ import { IdleSignOut as IdleSignOut_498d4fbcafc2fec417e8827c8fccf092 } from '@/c
 import { TenantSelectionProvider as TenantSelectionProvider_d6d5f193a167989e2ee7d14202901e62 } from '@payloadcms/plugin-multi-tenant/rsc'
 import { CuratorsView as CuratorsView_5734d893699c81f949fe8bb58296e7cf } from '@/components/admin/curators/CuratorsView'
 import { GuideView as GuideView_d0ae5dc84a6cd6685f90d82bd3364f2f } from '@/components/admin/GuideView'
+import { WipeView as WipeView_3c862df3d0e3d260ecd9cdb04a214e7c } from '@/components/admin/WipeView'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 import { S3ClientUploadHandler as S3ClientUploadHandler_f97aa6c64367fa259c5bc0567239ef24 } from '@payloadcms/storage-s3/client'
 import { VercelBlobClientUploadHandler as VercelBlobClientUploadHandler_16c82c5e25f430251a3e3ba57219ff4e } from '@payloadcms/storage-vercel-blob/client'
@@ -126,6 +127,7 @@ export const importMap = {
   "@payloadcms/plugin-multi-tenant/rsc#TenantSelectionProvider": TenantSelectionProvider_d6d5f193a167989e2ee7d14202901e62,
   "@/components/admin/curators/CuratorsView#CuratorsView": CuratorsView_5734d893699c81f949fe8bb58296e7cf,
   "@/components/admin/GuideView#GuideView": GuideView_d0ae5dc84a6cd6685f90d82bd3364f2f,
+  "@/components/admin/WipeView#WipeView": WipeView_3c862df3d0e3d260ecd9cdb04a214e7c,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1,
   "@payloadcms/storage-s3/client#S3ClientUploadHandler": S3ClientUploadHandler_f97aa6c64367fa259c5bc0567239ef24,
   "@payloadcms/storage-vercel-blob/client#VercelBlobClientUploadHandler": VercelBlobClientUploadHandler_16c82c5e25f430251a3e3ba57219ff4e

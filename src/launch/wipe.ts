@@ -29,7 +29,8 @@ import { execute } from '@/utilities/sql'
  * security log, which is an audit record and records this wipe itself.
  *
  * Nothing here runs by itself. src/scripts/test-data-wipe.ts shows the plan, and deletes only
- * with --apply and a typed confirmation, after the list has been agreed.
+ * with --apply and a typed confirmation, after the list has been agreed. In production it runs
+ * from the admin panel instead (src/launch/wipeEndpoints.ts), where the storage keys are.
  */
 
 export type WipePlan = {
@@ -141,7 +142,12 @@ const wipeMember = async (payload: Payload, memberId: number, email: string | nu
 }
 
 /** Carries out a plan from planWipe. One failure is reported and the rest carries on. */
-export const runWipe = async (payload: Payload, plan: WipePlan): Promise<WipeResult> => {
+export const runWipe = async (
+  payload: Payload,
+  plan: WipePlan,
+  /** The super admin who ran it from the admin panel; none when run from a terminal */
+  by: { actor?: number; email?: string } = {},
+): Promise<WipeResult> => {
   const result: WipeResult = {
     members: 0,
     applications: 0,
@@ -235,6 +241,8 @@ export const runWipe = async (payload: Payload, plan: WipePlan): Promise<WipeRes
   await logSecurityEvent(payload, {
     event: 'record-deleted',
     subject: 'test data',
+    actor: by.actor ?? null,
+    email: by.email,
     detail:
       `Test data wiped before launch: ${result.members} member(s), ${result.applications} ` +
       `application(s), ${result.pictures} picture(s), ${result.enquiries} message(s), ` +

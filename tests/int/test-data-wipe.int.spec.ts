@@ -7,6 +7,7 @@ import config from '@/payload.config'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { planWipe, runWipe } from '@/launch/wipe'
+import { wipeEndpoints } from '@/launch/wipeEndpoints'
 import { ensureApplication } from '@/members/accounts'
 import { newApplicationReference } from '@/members/ids'
 import { ingestPortfolioImage } from '@/members/portfolio'
@@ -149,5 +150,55 @@ describe('the wipe before launch', () => {
       overrideAccess: true,
     })
     expect(logged.docs[0]?.detail).toMatch(/^Test data wiped before launch: 1 member/)
+  })
+})
+
+/*
+ * The admin panel's way in (src/launch/wipeEndpoints.ts). Only its refusals are run here: a wipe
+ * that went through would empty the test database every other test file shares, and what it
+ * deletes is the wipe above.
+ */
+describe('the wipe from the admin panel', () => {
+  const [view, carryOut] = wipeEndpoints
+  const request = (roles: string[] | null, body: unknown = {}) =>
+    ({
+      payload,
+      user: roles ? { email: 'admin@wipe.example.test', collection: 'users', roles } : null,
+      headers: new Headers(),
+      url: 'http://localhost:3000/api/test-data-wipe',
+      method: 'POST',
+      json: async () => body,
+    }) as never
+
+  it('is refused to anyone but a super admin', async () => {
+    for (const roles of [null, ['editor'], ['admin']]) {
+      expect((await view!.handler(request(roles))).status).toBe(403)
+      expect((await carryOut!.handler(request(roles, { confirm: 'WIPE' }))).status).toBe(403)
+    }
+  })
+
+  it('shows a super admin the plan, and deletes nothing without WIPE typed', async () => {
+    const shown = await view!.handler(request(['super-admin']))
+    expect(shown.status).toBe(200)
+    const plan = (await shown.json()) as { members: { id: number }[]; curators: { id: number }[] }
+    expect(Array.isArray(plan.members) && Array.isArray(plan.curators)).toBe(true)
+
+    const unconfirmed = await carryOut!.handler(
+      request(['super-admin'], {
+        confirm: 'wipe',
+        members: plan.members.map((m) => m.id),
+        curators: plan.curators.map((c) => c.id),
+      }),
+    )
+    expect(unconfirmed.status).toBe(400)
+  })
+
+  it('deletes nothing when the list has changed since it was shown', async () => {
+    const before = await count('members', sql`true`)
+    const stale = await carryOut!.handler(
+      request(['super-admin'], { confirm: 'WIPE', members: [-1], curators: [] }),
+    )
+    expect(stale.status).toBe(409)
+    expect(await count('members', sql`true`)).toBe(before)
   })
 })
