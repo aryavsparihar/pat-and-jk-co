@@ -35,6 +35,7 @@ import { loadEnv } from './env'
 import { MEMBER_ID_SEQUENCE } from './members/ids'
 import { reportErrorsTo } from './observability/errorAlerts'
 import { MEDIA_UPLOAD_HANDLERS } from './storage/mediaPlugin'
+import { wipeEndpoints } from './launch/wipeEndpoints'
 import { createLogger } from './observability/logger'
 import { plugins } from './plugins'
 import { guardMemberAccess } from './access/memberGuard'
@@ -87,6 +88,12 @@ export default buildConfig({
           Component: '@/components/admin/GuideView#GuideView',
           path: '/guide',
           meta: { title: 'How to use this panel' },
+        },
+        // The one wipe before launch, for super admins (src/launch/wipeEndpoints.ts)
+        wipeTestData: {
+          Component: '@/components/admin/WipeView#WipeView',
+          path: '/wipe-test-data',
+          meta: { title: 'Wipe test data' },
         },
       },
       graphics: {
@@ -235,6 +242,8 @@ export default buildConfig({
   typescript: {
     outputFile: path.resolve(dirname, 'payload-types.ts'),
   },
+  // GET and POST /api/test-data-wipe: the wipe before launch, super admins only
+  endpoints: wipeEndpoints,
   jobs: {
     access: {
       run: ({ req }: { req: PayloadRequest }): boolean => {
