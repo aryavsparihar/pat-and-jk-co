@@ -3,62 +3,91 @@ import type { Payload } from 'payload'
 
 import { deleteSealed } from '@/contact/store'
 import { deleteHelpAttachments } from '@/help/attachments'
-import { purgeKyc } from '@/kyc/service'
-import type { Application, Enquiry, HelpTicket, Member } from '@/payload-types'
+import { purgeKyc, purgeKycDocument } from '@/kyc/service'
+import type { Application, HelpTicket, Member } from '@/payload-types'
 import { normaliseEmail } from '@/security/constants'
 import { logSecurityEvent } from '@/security/events'
 import { execute } from '@/utilities/sql'
 
 /**
  * The wipe before launch (the founder's brief of 25 November 2026, section 8: "Wipe all test data
- * before launch so that every ID starts fresh"). Unlike deleting someone (src/people/erase.ts),
- * which keeps an emptied record so their ID is never given again, this removes the rows outright:
- * no test ID stays taken.
+ * before launch so that every ID starts fresh"), to the list he gave in Ticket #15, point 6, on
+ * 3 December 2026. Unlike deleting someone (src/people/erase.ts), which keeps an emptied record so
+ * their ID is never given again, this removes the rows outright: no test ID stays taken.
  *
- * Everything that came from people goes, except what belongs to an address on the keep list:
- *
- *   members         with their applications, pictures, identity and payout details, signed
+ *   members         everyone, deleted applicants included, except the addresses on the keep list,
+ *                   with their applications, pictures, identity and payout details, signed
  *                   agreements (files included), sessions and sign-in codes
- *   guest curators  their applications and sealed files
- *   messages        contact and enquiry messages with their files, Help Center tickets with
- *                   theirs (a ticket is kept when its member ID belongs to someone kept), and the
- *                   older form submissions
+ *   applications    every one not belonging to someone kept, those without an account included
+ *                   (guest curators), with their sealed files
+ *   pictures        every one not belonging to someone kept
+ *   identity        every identity check and document, a kept person's too. A signed agreement
+ *                   rests on the identity documents it was signed against, so it goes with them
+ *   Help Center     every ticket, with its files
  *   counters        rate limits and unused sign-in codes
  *
- * Kept: staff accounts and their access requests, the site's content and settings, and the
- * security log, which is an audit record and records this wipe itself.
+ * Kept: everyone on the keep list with their account, applications and pictures; every contact
+ * and enquiry message and every older form submission; staff accounts and their access requests;
+ * the site's content and settings; and the security log, which is an audit record and records
+ * this wipe itself.
  *
- * Nothing here runs by itself. src/scripts/test-data-wipe.ts shows the plan, and deletes only
- * with --apply and a typed confirmation, after the list has been agreed. In production it runs
- * from the admin panel instead (src/launch/wipeEndpoints.ts), where the storage keys are.
+ * Nothing here runs by itself. In production it runs from the admin panel
+ * (src/launch/wipeEndpoints.ts), where the storage keys are; src/scripts/test-data-wipe.ts does the
+ * same from a terminal.
  */
 
 export type WipePlan = {
   keep: string[]
+  /** Addresses on the keep list that no account has: the wipe will not run while there are any */
+  keepUnmatched: string[]
   members: { id: number; email: string | null; ids: string[]; applications: string[] }[]
-  keptMembers: { id: number; email: string | null; ids: string[] }[]
-  curators: { id: number; reference: string; email: string | null }[]
-  enquiries: { id: number; email: string | null }[]
+  keptMembers: {
+    id: number
+    email: string | null
+    ids: string[]
+    applications: string[]
+    pictures: number
+    /** Whether they have an identity check or documents, which go all the same */
+    identity: boolean
+    /** Signed agreements, which go with the identity documents they rest on */
+    agreements: number
+  }[]
+  /** Applications without an account (guest curators), and any left over from deleted accounts */
+  unlinked: { id: number; reference: string; email: string | null }[]
+  /** Pictures that belong to no one */
+  strayPictures: number[]
+  /** Identity documents and checks that belong to no one */
+  strayIdentity: { documents: number[]; records: number[] }
   helpTickets: { id: number; ticket: string; memberCode: string | null }[]
-  formSubmissions: number[]
+  /** Never deleted; counted so the page can say so */
+  messagesKept: { enquiries: number; formSubmissions: number }
 }
 
 export type WipeResult = {
   members: number
   applications: number
   pictures: number
-  enquiries: number
+  identity: number
   helpTickets: number
-  formSubmissions: number
   failed: string[]
 }
 
 const all = { depth: 0, limit: 0, pagination: false, overrideAccess: true } as const
 const quiet = { overrideAccess: true, context: { disableRevalidate: true, erasing: true } }
 
+/** The keep list as typed: one address per line or comma, any case, each once */
+export const parseKeep = (keepList: string[]) => [
+  ...new Set(
+    keepList
+      .flatMap((line) => line.split(/[\s,;]+/))
+      .map((e) => normaliseEmail(e))
+      .filter(Boolean),
+  ),
+]
+
 /** What a wipe would delete, and whom it keeps. Only reads. */
 export const planWipe = async (payload: Payload, keepList: string[]): Promise<WipePlan> => {
-  const keep = [...new Set(keepList.map((e) => normaliseEmail(e)).filter(Boolean))]
+  const keep = parseKeep(keepList)
   const kept = (email: string | null | undefined) =>
     Boolean(email && keep.includes(normaliseEmail(email)))
 
@@ -70,52 +99,88 @@ export const planWipe = async (payload: Payload, keepList: string[]): Promise<Wi
   const memberOf = (a: Application) => (typeof a.member === 'object' ? a.member?.id : a.member)
   const idsOf = (m: Member) => [m.artistId, m.partnerId].filter((v): v is string => Boolean(v))
 
+  const pictures = await execute<{ id: number; owner_id: number | null }>(
+    payload,
+    sql`SELECT id, owner_id FROM portfolio_images`,
+  )
+  const identityRecords = await execute<{ id: number; member_id: number | null }>(
+    payload,
+    sql`SELECT id, member_id FROM kyc_records`,
+  )
+  const identityDocuments = await execute<{ id: number; member_id: number | null }>(
+    payload,
+    sql`SELECT id, member_id FROM kyc_documents`,
+  )
+  const identityOwners = new Set([...identityRecords, ...identityDocuments].map((r) => r.member_id))
+  const agreements = await execute<{ member_id: number | null }>(
+    payload,
+    sql`SELECT member_id FROM agreement_executions`,
+  )
+
   const plan: WipePlan = {
     keep,
+    keepUnmatched: keep.filter(
+      (e) => !members.some((m) => m.email && normaliseEmail(m.email) === e),
+    ),
     members: [],
     keptMembers: [],
-    curators: [],
-    enquiries: [],
+    unlinked: [],
+    strayPictures: [],
+    strayIdentity: { documents: [], records: [] },
     helpTickets: [],
-    formSubmissions: [],
+    messagesKept: { enquiries: 0, formSubmissions: 0 },
   }
+  const referencesOf = (id: number) =>
+    applications.filter((a) => memberOf(a) === id).map((a) => a.reference)
   for (const m of members) {
     if (kept(m.email)) {
-      plan.keptMembers.push({ id: m.id, email: m.email ?? null, ids: idsOf(m) })
+      plan.keptMembers.push({
+        id: m.id,
+        email: m.email ?? null,
+        ids: idsOf(m),
+        applications: referencesOf(m.id),
+        pictures: pictures.filter((p) => p.owner_id === m.id).length,
+        identity: identityOwners.has(m.id),
+        agreements: agreements.filter((a) => a.member_id === m.id).length,
+      })
       continue
     }
     plan.members.push({
       id: m.id,
       email: m.email ?? null,
       ids: idsOf(m),
-      applications: applications.filter((a) => memberOf(a) === m.id).map((a) => a.reference),
+      applications: referencesOf(m.id),
     })
   }
-  for (const a of applications)
-    if (a.type === 'curator' && !memberOf(a) && !kept(a.curator?.email))
-      plan.curators.push({ id: a.id, reference: a.reference, email: a.curator?.email ?? null })
+  const memberIds = new Set(members.map((m) => m.id))
+  for (const a of applications) {
+    const owner = memberOf(a)
+    if (owner && memberIds.has(owner)) continue
+    if (kept(a.curator?.email)) continue
+    plan.unlinked.push({ id: a.id, reference: a.reference, email: a.curator?.email ?? null })
+  }
+  const stray = (row: { member_id: number | null }) =>
+    !row.member_id || !memberIds.has(row.member_id)
+  plan.strayPictures = pictures
+    .filter((p) => !p.owner_id || !memberIds.has(p.owner_id))
+    .map((p) => p.id)
+  plan.strayIdentity = {
+    documents: identityDocuments.filter(stray).map((d) => d.id),
+    records: identityRecords.filter(stray).map((r) => r.id),
+  }
 
-  const enquiries = (await payload.find({ collection: 'enquiries', ...all })).docs as Enquiry[]
-  for (const e of enquiries)
-    if (!kept(e.email)) plan.enquiries.push({ id: e.id, email: e.email ?? null })
-
-  const keptIds = new Set(plan.keptMembers.flatMap((m) => m.ids))
   const tickets = (await payload.find({ collection: 'help-tickets', ...all })).docs as HelpTicket[]
-  for (const t of tickets)
-    if (!t.memberCode || !keptIds.has(t.memberCode.toUpperCase()))
-      plan.helpTickets.push({ id: t.id, ticket: t.ticket, memberCode: t.memberCode ?? null })
+  plan.helpTickets = tickets.map((t) => ({
+    id: t.id,
+    ticket: t.ticket,
+    memberCode: t.memberCode ?? null,
+  }))
 
-  // The older form builder's submissions: kept when any answer is a kept address
-  const submissions = await execute<{ id: number; emails: string[] | null }>(
-    payload,
-    sql`SELECT s.id, array_agg(d.value) FILTER (WHERE d.value LIKE '%@%') AS emails
-        FROM form_submissions s
-        LEFT JOIN form_submissions_submission_data d ON d._parent_id = s.id
-        GROUP BY s.id`,
-  )
-  for (const s of submissions)
-    if (!(s.emails ?? []).some((e) => kept(e))) plan.formSubmissions.push(s.id)
-
+  plan.messagesKept = {
+    enquiries: (await payload.count({ collection: 'enquiries', overrideAccess: true })).totalDocs,
+    formSubmissions: (await payload.count({ collection: 'form-submissions', overrideAccess: true }))
+      .totalDocs,
+  }
   return plan
 }
 
@@ -152,10 +217,14 @@ export const runWipe = async (
     members: 0,
     applications: 0,
     pictures: 0,
-    enquiries: 0,
+    identity: 0,
     helpTickets: 0,
-    formSubmissions: 0,
     failed: [],
+  }
+  // A mistyped address would otherwise delete the very person it was meant to keep
+  if (plan.keepUnmatched.length) {
+    result.failed.push(`no account has ${plan.keepUnmatched.join(', ')}; nothing was deleted`)
+    return result
   }
   const attempt = async (label: string, work: () => Promise<void>) => {
     try {
@@ -173,32 +242,49 @@ export const runWipe = async (
       result.pictures += done.pictures
     })
 
-  for (const c of plan.curators)
-    await attempt(`curator ${c.reference}`, async () => {
+  // A kept person keeps their account, applications and pictures, but not their identity check
+  for (const m of plan.keptMembers)
+    if (m.identity || m.agreements)
+      await attempt(`identity check of ${m.ids.join(', ') || m.email}`, async () => {
+        await purgeKyc(payload, {
+          memberId: m.id,
+          reason: 'every identity check removed before launch',
+        })
+        result.identity++
+      })
+
+  for (const a of plan.unlinked)
+    await attempt(`application ${a.reference}`, async () => {
       const application = (await payload.findByID({
         collection: 'applications',
-        id: c.id,
+        id: a.id,
         depth: 0,
         overrideAccess: true,
         showHiddenFields: true,
       })) as Application
       if (application.curatorFiles?.length) await deleteSealed(application.curatorFiles)
-      await payload.delete({ collection: 'applications', id: c.id, ...quiet })
+      await payload.delete({ collection: 'applications', id: a.id, ...quiet })
       result.applications++
     })
 
-  for (const e of plan.enquiries)
-    await attempt(`message ${e.id}`, async () => {
-      const enquiry = (await payload.findByID({
-        collection: 'enquiries',
-        id: e.id,
-        depth: 0,
-        overrideAccess: true,
-        showHiddenFields: true,
-      })) as Enquiry
-      if (enquiry.attachments?.length) await deleteSealed(enquiry.attachments)
-      await payload.delete({ collection: 'enquiries', id: e.id, ...quiet })
-      result.enquiries++
+  if (plan.strayPictures.length)
+    await attempt('pictures that belong to no one', async () => {
+      const removed = await payload.delete({
+        collection: 'portfolio-images',
+        where: { id: { in: plan.strayPictures } },
+        ...quiet,
+      })
+      if (removed.errors.length) throw new Error(removed.errors[0]!.message)
+      result.pictures += removed.docs.length
+    })
+
+  // Identity details with no account to purge them through
+  for (const id of plan.strayIdentity.documents)
+    await attempt(`identity document ${id}`, () => purgeKycDocument(payload, id))
+  for (const id of plan.strayIdentity.records)
+    await attempt(`identity check ${id}`, async () => {
+      await payload.delete({ collection: 'kyc-records', id, ...quiet })
+      result.identity++
     })
 
   for (const t of plan.helpTickets)
@@ -213,16 +299,6 @@ export const runWipe = async (
       if (ticket.attachments?.length) await deleteHelpAttachments(ticket.attachments)
       await payload.delete({ collection: 'help-tickets', id: t.id, ...quiet })
       result.helpTickets++
-    })
-
-  if (plan.formSubmissions.length)
-    await attempt('older form submissions', async () => {
-      await payload.delete({
-        collection: 'form-submissions',
-        where: { id: { in: plan.formSubmissions } },
-        ...quiet,
-      })
-      result.formSubmissions = plan.formSubmissions.length
     })
 
   // Counters and unused codes say nothing worth keeping; a kept person's codes stay
@@ -245,9 +321,9 @@ export const runWipe = async (
     email: by.email,
     detail:
       `Test data wiped before launch: ${result.members} member(s), ${result.applications} ` +
-      `application(s), ${result.pictures} picture(s), ${result.enquiries} message(s), ` +
-      `${result.helpTickets} Help Center ticket(s), ${result.formSubmissions} older form ` +
-      `submission(s); ${plan.keptMembers.length} member(s) kept` +
+      `application(s), ${result.pictures} picture(s), ${result.identity} identity check(s), ` +
+      `${result.helpTickets} Help Center ticket(s); ${plan.keptMembers.length} member(s) kept, ` +
+      `and every contact message and form submission` +
       (result.failed.length ? `; ${result.failed.length} failed` : ''),
   })
   return result
