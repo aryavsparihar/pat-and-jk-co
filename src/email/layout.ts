@@ -33,7 +33,9 @@ export const HELLO_INBOX = 'hello@pjk.co.in'
  * image would not load in an inbox).
  */
 const SITE = (process.env.NEXT_PUBLIC_SERVER_URL || 'https://pjk.co.in').replace(/\/$/, '')
-const LOGO_URL = `${SITE}/brand/pjk-logo-email.png`
+/** The logo on a light panel of its own, so it stays visible in dark mode (scripts/email-logos.ts) */
+const LOGO_URL = `${SITE}/brand/pjk-logo-email-on-white.png`
+const FOOTER_LOGO_URL = `${SITE}/brand/pjk-logo-email-on-ivory.png`
 const PRIVACY_URL = `${SITE}/privacy`
 /** The Help Center, at the far right of the social row (the founder, 13 November 2026) */
 export const HELP_CENTER_URL = `${SITE}/help`
@@ -175,7 +177,7 @@ ${footer.socials
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
 <tr><td style="padding-bottom:20px;border-bottom:1px solid ${HAIRLINE};font-family:${SERIF};font-size:12.5px;line-height:1.6;color:${MUTED}">This is an automated operational communication sent from an unmonitored address by <strong>${escapeHtml(brand)}</strong> Please do not reply directly to this email. To reach us, write to <a href="mailto:${HELLO_INBOX}" style="color:${GREEN};text-decoration:underline">${HELLO_INBOX}</a> and quote your reference or member ID in any correspondence.</td></tr>
 <tr><td style="padding-top:22px">
-<a href="${SITE}" target="_blank" style="text-decoration:none"><img src="${LOGO_URL}" width="110" height="53" alt="${escapeHtml(brand)}" style="display:block;border:0;outline:none;text-decoration:none;width:110px;height:auto;margin-bottom:12px" /></a>
+<a href="${SITE}" target="_blank" style="text-decoration:none"><img src="${FOOTER_LOGO_URL}" width="124" height="68" alt="${escapeHtml(brand)}" style="display:block;border:0;outline:none;text-decoration:none;width:124px;height:auto;margin:-7px 0 5px -7px" /></a>
 <p style="margin:0;font-family:${SERIF};font-size:13px;line-height:1.55;color:${INK};font-weight:bold">${escapeHtml(brand)}</p>
 ${office.length ? `<p style="margin:2px 0 0 0;font-family:${SERIF};font-size:13px;line-height:1.55;color:${MUTED}">${office.join('<br />')}</p>` : ''}
 </td></tr>
@@ -233,7 +235,7 @@ export const buildEmail = ({
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;background-color:#ffffff;border:1px solid ${RULE};border-top:4px solid ${GREEN}">
 <tr><td style="padding:32px 40px 24px 40px;border-bottom:1px solid ${HAIRLINE}">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
-<td align="left" valign="middle"><a href="${SITE}" target="_blank" style="text-decoration:none"><img src="${LOGO_URL}" width="156" height="75" alt="${escapeHtml(brand)}" style="display:block;border:0;outline:none;text-decoration:none;width:156px;height:auto;max-width:100%" /></a></td>
+<td align="left" valign="middle"><a href="${SITE}" target="_blank" style="text-decoration:none"><img src="${LOGO_URL}" width="176" height="96" alt="${escapeHtml(brand)}" style="display:block;border:0;outline:none;text-decoration:none;width:176px;height:auto;max-width:100%;margin:-10px 0 -10px -10px" /></a></td>
 <td align="right" valign="middle" style="font-family:${SERIF};font-size:11px;letter-spacing:0.18em;text-transform:uppercase;color:${MUTED}">${escapeHtml(brand)}</td>
 </tr></table>
 </td></tr>
