@@ -67,6 +67,62 @@ const Part: React.FC<{ label: string; children: React.ReactNode }> = ({ label, c
   </section>
 )
 
+/** "3 December 2026", for when the application was sent */
+const sentOn = (iso: string) =>
+  new Date(iso).toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'Asia/Kolkata',
+  })
+
+const Row: React.FC<{ label: string; value?: string }> = ({ label, value }) => (
+  <>
+    <dt className="label pt-1">{label}</dt>
+    <dd className="min-w-0 whitespace-pre-line break-words">{value?.trim() || '—'}</dd>
+  </>
+)
+
+/**
+ * The trade application as it was sent, read-only: "View what you sent" on the account page
+ * opens it. The answers are the ones kept on the application, not anything in the browser.
+ */
+const WhatYouSent: React.FC<{ application: Application; values: Values }> = ({
+  application,
+  values: v,
+}) => {
+  const copy = tradeCopy(v.country)
+  const place = [v.city, v.state, v.country].filter(Boolean).join(', ')
+  return (
+    <section aria-labelledby="what-you-sent" className="mt-16 border-t border-[#c9952b] pt-8">
+      <h2 className="apply-h2" id="what-you-sent">
+        What you sent
+      </h2>
+      <p className="house-p mt-4">
+        {application.submittedAt
+          ? `Your application as you sent it on ${sentOn(application.submittedAt)}.`
+          : 'Your application as you sent it.'}{' '}
+        It can no longer be changed here. If something needs correcting, write to us and quote{' '}
+        {application.reference}.
+      </p>
+      <dl className="mt-10 grid gap-y-3 sm:grid-cols-[12rem_1fr]">
+        <Row label="Full name" value={v.fullName} />
+        <Row label="Role" value={v.role} />
+        <Row label="Firm or organisation" value={v.organisation} />
+        <Row label="Phone" value={v.phone} />
+        <Row label="Describes you best" value={v.subType} />
+        <Row label="Based in" value={place} />
+        <Row label="Website or portfolio" value={v.website} />
+        <Row label={copy.taxLabel} value={v.gstin} />
+        <Row label="Proof of practice" value={v.proof} />
+        <Row label="What you would like to do" value={v.interest} />
+        <Row label="Anything else" value={v.message} />
+      </dl>
+      <p className="mt-8">You confirmed: {TRADE_ACCURATE}</p>
+    </section>
+  )
+}
+
 const Hero: React.FC<{ reference?: string | null }> = ({ reference }) => (
   <section className="house-hero">
     <div className="house-lab">
@@ -167,6 +223,12 @@ export const TradeApplication: React.FC<{ formToken: string }> = ({ formToken })
     }
     setPhase(loaded.phase)
   }, [])
+
+  // "View what you sent" on the account page links to the copy below; it appears once loaded
+  useEffect(() => {
+    if (phase === 'closed' && window.location.hash === '#what-you-sent')
+      document.getElementById('what-you-sent')?.scrollIntoView()
+  }, [phase])
 
   const load = useCallback(() => fetchState().then(apply), [fetchState, apply])
 
@@ -325,6 +387,7 @@ export const TradeApplication: React.FC<{ formToken: string }> = ({ formToken })
           <a className="house-btn mt-10" href="/next/members/view?to=partner">
             Go to your account
           </a>
+          <WhatYouSent application={application} values={values} />
         </>
       )
     }
