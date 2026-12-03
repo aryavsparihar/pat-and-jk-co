@@ -73,23 +73,26 @@ const Biography: React.FC<{ text?: string }> = ({ text }) => {
   )
 }
 
-const Heading: React.FC<{ title: string; edit: string; onEdit: () => void }> = ({
+/** A section's title, and the way back to its step while the application can still change */
+const Heading: React.FC<{ title: string; edit: string; onEdit?: () => void }> = ({
   title,
   edit,
   onEdit,
 }) => (
   <div className="flex flex-wrap items-baseline justify-between gap-x-6">
     <h3 className="font-display text-[1.625rem] font-normal text-[var(--primary)]">{title}</h3>
-    <button className="link link-caps min-h-11" onClick={onEdit} type="button">
-      {edit}
-    </button>
+    {onEdit && (
+      <button className="link link-caps min-h-11" onClick={onEdit} type="button">
+        {edit}
+      </button>
+    )}
   </div>
 )
 
 const Section: React.FC<{
   title: string
   edit: string
-  onEdit: () => void
+  onEdit?: () => void
   children: React.ReactNode
 }> = ({ title, edit, onEdit, children }) => (
   <section className="border-t border-[#e3cfa3] pt-6">
@@ -106,16 +109,13 @@ const Row: React.FC<{ label: string; children: React.ReactNode }> = ({ label, ch
 )
 
 /**
- * Review and send (the Apply5 design): everything once more, with a way back to each step, then
- * the three statements to tick and I AGREE typed in capitals. Consent to how the details are used
- * was given in step 1, and a line here leads back to that notice.
+ * The application as it was written, section by section: on the last step with a way back to
+ * each step, and read-only once it is sent, for "View what you sent" on the account page.
  */
-export const ReviewStep: React.FC<
-  StepProps & {
-    all: Record<string, Values>
-    onEdit: (step: string) => void
-  }
-> = ({ values, set, errors, all, onEdit }) => {
+export const ApplicationSummary: React.FC<{
+  all: Record<string, Values>
+  onEdit?: (step: string) => void
+}> = ({ all, onEdit }) => {
   const about = all.about ?? {}
   const address = all.address ?? {}
   const practice = all.practice ?? {}
@@ -142,97 +142,115 @@ export const ReviewStep: React.FC<
     .filter(Boolean)
     .map((link: string) => link.replace(/^https?:\/\/(www\.)?/, ''))
 
+  const edit = (step: string) => (onEdit ? () => onEdit(step) : undefined)
+
+  return (
+    <div className="grid gap-y-10">
+      <Section edit="Edit about you" onEdit={edit('about')} title="About you">
+        <Row label="Full name">{about.legalName}</Row>
+        <Row label="Works under">{about.displayName}</Row>
+        <Row label="Date of birth">{longDate(about.dateOfBirth)}</Row>
+        <Row label="Mobile">{about.phone}</Row>
+      </Section>
+
+      <Section edit="Edit address" onEdit={edit('address')} title="Where you live">
+        <Row label="Home">
+          <AddressLines address={address.residence} />
+        </Row>
+        <Row label="Post goes to">
+          {address.correspondenceSame === false ? (
+            <AddressLines address={address.correspondence} />
+          ) : (
+            'The same address'
+          )}
+        </Row>
+        <Row label="Map pin">
+          {typeof address.residence?.latitude === 'number' ? 'Added' : 'Not added'}
+        </Row>
+      </Section>
+
+      <Section edit="Edit practice" onEdit={edit('practice')} title="Your practice">
+        <Row label="Works in">
+          {(practice.mediums ?? [])
+            .map((m: string) =>
+              m === 'other' && practice.mediumOther ? practice.mediumOther : labelOf(MEDIUMS, m),
+            )
+            .join(', ')}
+        </Row>
+        <Row label="Making work for">{experienceLabel(practice.yearsPractising)}</Row>
+        <Row label="Usual price">{labelOf(PRICE_RANGES, practice.priceRange)}</Row>
+        <Row label="Biography">
+          <Biography text={practice.bio} />
+        </Row>
+        <Row label="Exhibitions">
+          {practice.recognitionNone
+            ? 'None yet'
+            : (practice.recognition ?? [])
+                .map((r: Values) => r.title)
+                .filter(Boolean)
+                .join(', ')}
+        </Row>
+        <Row label="Online">
+          {online.length
+            ? online.map((link, i) => (
+                <React.Fragment key={i}>
+                  {i > 0 && <br />}
+                  {link}
+                </React.Fragment>
+              ))
+            : null}
+        </Row>
+      </Section>
+
+      <section className="border-t border-[#e3cfa3] pt-6">
+        <Heading edit="Edit works" onEdit={edit('portfolio')} title="Your work" />
+        {works.length ? (
+          <ul className="mt-4 grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-6">
+            {works.map((w, i) => (
+              <li key={`${w.image}-${i}`}>
+                <div className="aspect-square w-full overflow-hidden bg-[#f5ecd9]">
+                  {images[w.image] ? (
+                    // eslint-disable-next-line @next/next/no-img-element -- an access-checked private picture
+                    <img
+                      alt={`Photograph of ${w.title || 'this work'}`}
+                      className="size-full object-contain"
+                      src={images[w.image]!}
+                    />
+                  ) : (
+                    <span className="muted flex size-full items-center justify-center text-sm">
+                      Photograph
+                    </span>
+                  )}
+                </div>
+                <p className="mt-2 font-medium">{w.title || 'Untitled'}</p>
+                <p className="muted text-base">{workLine(w)}</p>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-3">—</p>
+        )}
+      </section>
+    </div>
+  )
+}
+
+/**
+ * Review and send (the Apply5 design): everything once more, with a way back to each step, then
+ * the three statements to tick and I AGREE typed in capitals. Consent to how the details are used
+ * was given in step 1, and a line here leads back to that notice.
+ */
+export const ReviewStep: React.FC<
+  StepProps & {
+    all: Record<string, Values>
+    onEdit: (step: string) => void
+  }
+> = ({ values, set, errors, all, onEdit }) => {
   const agreeId = idFor('agreeTyped')
 
   return (
     <div>
-      <div className="grid gap-y-10">
-        <Section edit="Edit about you" onEdit={() => onEdit('about')} title="About you">
-          <Row label="Full name">{about.legalName}</Row>
-          <Row label="Works under">{about.displayName}</Row>
-          <Row label="Date of birth">{longDate(about.dateOfBirth)}</Row>
-          <Row label="Mobile">{about.phone}</Row>
-        </Section>
-
-        <Section edit="Edit address" onEdit={() => onEdit('address')} title="Where you live">
-          <Row label="Home">
-            <AddressLines address={address.residence} />
-          </Row>
-          <Row label="Post goes to">
-            {address.correspondenceSame === false ? (
-              <AddressLines address={address.correspondence} />
-            ) : (
-              'The same address'
-            )}
-          </Row>
-          <Row label="Map pin">
-            {typeof address.residence?.latitude === 'number' ? 'Added' : 'Not added'}
-          </Row>
-        </Section>
-
-        <Section edit="Edit practice" onEdit={() => onEdit('practice')} title="Your practice">
-          <Row label="Works in">
-            {(practice.mediums ?? [])
-              .map((m: string) =>
-                m === 'other' && practice.mediumOther ? practice.mediumOther : labelOf(MEDIUMS, m),
-              )
-              .join(', ')}
-          </Row>
-          <Row label="Making work for">{experienceLabel(practice.yearsPractising)}</Row>
-          <Row label="Usual price">{labelOf(PRICE_RANGES, practice.priceRange)}</Row>
-          <Row label="Biography">
-            <Biography text={practice.bio} />
-          </Row>
-          <Row label="Exhibitions">
-            {practice.recognitionNone
-              ? 'None yet'
-              : (practice.recognition ?? [])
-                  .map((r: Values) => r.title)
-                  .filter(Boolean)
-                  .join(', ')}
-          </Row>
-          <Row label="Online">
-            {online.length
-              ? online.map((link, i) => (
-                  <React.Fragment key={i}>
-                    {i > 0 && <br />}
-                    {link}
-                  </React.Fragment>
-                ))
-              : null}
-          </Row>
-        </Section>
-
-        <section className="border-t border-[#e3cfa3] pt-6">
-          <Heading edit="Edit works" onEdit={() => onEdit('portfolio')} title="Your work" />
-          {works.length ? (
-            <ul className="mt-4 grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-6">
-              {works.map((w, i) => (
-                <li key={`${w.image}-${i}`}>
-                  <div className="aspect-square w-full overflow-hidden bg-[#f5ecd9]">
-                    {images[w.image] ? (
-                      // eslint-disable-next-line @next/next/no-img-element -- an access-checked private picture
-                      <img
-                        alt={`Photograph of ${w.title || 'this work'}`}
-                        className="size-full object-contain"
-                        src={images[w.image]!}
-                      />
-                    ) : (
-                      <span className="muted flex size-full items-center justify-center text-sm">
-                        Photograph
-                      </span>
-                    )}
-                  </div>
-                  <p className="mt-2 font-medium">{w.title || 'Untitled'}</p>
-                  <p className="muted text-base">{workLine(w)}</p>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="mt-3">—</p>
-          )}
-        </section>
-      </div>
+      <ApplicationSummary all={all} onEdit={onEdit} />
 
       <fieldset className="mt-14 border-t border-[#c9952b] pt-8">
         <legend className="font-display mb-6 text-[1.625rem] font-normal text-[var(--primary)]">
