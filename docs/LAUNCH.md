@@ -206,12 +206,17 @@ nobody real applies in between and is mistaken for test data.
       is unticked.
 - [ ] **Merge `overhaul` → `main`** by hand, once its checks pass. Production migrates itself on
       deploy (`vercel-build`). `https://pjk.co.in/api/health` shows the merged commit.
-- [ ] **The wipe.** With production's settings (`vercel env pull --environment=production`, then
-      the database URL typed in with `read -rs` as above, and `VERCEL_ENV=production`), run
-      `pnpm test-data:wipe --keep keep.txt` and check the plan it prints matches the report, and
-      that nobody new has appeared. Then `pnpm test-data:wipe --keep keep.txt --apply`, and type
-      `WIPE` and the database's name when it asks. The security log records the wipe as
-      `record-deleted` (subject *test data*). Run the report again: no test account is left.
+- [ ] **The wipe.** Signed in to the admin panel as a super admin, open
+      `https://pjk.co.in/admin/wipe-test-data`. It runs on the live server, where the storage keys
+      are, so pictures and identity documents go from storage too (Vercel never hands its secret
+      settings to a computer, so the terminal script cannot delete those). Type the addresses to
+      keep, one per line, and press *Show the list*. Check that everyone under *Kept* is right, and
+      that nobody new is under *Deleted*. An address that matches no account stops the wipe. Then
+      *Wipe the test data*, and type `WIPE`. What goes and what stays is the founder's list of
+      3 December 2026 (Ticket #15, point 6): every member but those kept; every application and
+      picture but theirs; every identity check, theirs too; every Help Center ticket. Every contact
+      message and form submission stays. The security log records the wipe as `record-deleted`
+      (subject *test data*). Run the report again: no test account is left.
 - [ ] **Applications are switched back on**, if they were open before.
 - [ ] **Live.** Home, Work with us, an application's first step and the Help Center open on a
       phone.
