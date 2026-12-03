@@ -8,6 +8,7 @@ import { STATE_CENTRES } from '@/members/forms/stateCentres'
 import { GoogleLocationPin } from './GoogleLocationPin'
 import { type MapStyle, MapStyleToggle } from './MapStyleToggle'
 import {
+  APPROXIMATE_ABOVE,
   CITY_ZOOM,
   describeAccuracy,
   describeCoordinates,
@@ -38,6 +39,12 @@ const TILES = {
 /** OpenStreetMap's own place search, asked once per opening of the map, for the town only */
 const PLACE_SEARCH = 'https://nominatim.openstreetmap.org/search'
 const INDIA: [number, number] = [22.6, 79.0]
+/**
+ * An approximate fix whose centre is further than this (metres) from the town the artist typed is
+ * a guess from somewhere else: a computer's location comes from its Wi-Fi or connection, and in
+ * Kathua that can be the provider's office in Jammu, 70 km away. The town they typed wins then.
+ */
+const ANOTHER_TOWN = 10_000
 /** How far one arrow key moves the pin, in screen pixels */
 const NUDGE = 12
 
@@ -119,10 +126,47 @@ const OpenStreetMapPin: React.FC<PinProps & { replacingGoogle?: boolean }> = ({
   const [style, setStyle] = useState<MapStyle>('map')
   const pinned = typeof latitude === 'number' && typeof longitude === 'number'
   const where = useMyLocation({ canSearch: false })
+  /** The typed town's centre, looked up once per opening of the map */
+  const townSpot = useRef<Promise<[number, number] | null> | null>(null)
+  /** Set when the map shows the typed town instead of a far-off guess from the device */
+  const [townInstead, setTownInstead] = useState<string | null>(null)
 
-  const showFix = ({ latitude: lat, longitude: lng, accuracy }: Fix) => {
+  const lookUpTown = () => {
+    if (!town?.trim()) return Promise.resolve(null)
+    townSpot.current ??= findTown(town, state, country)
+    return townSpot.current
+  }
+
+  /** The device's guess is rough and in another town: show the town they typed instead */
+  const showTypedTown = (spot: [number, number]) => {
+    const m = map.current
+    if (!m || !marker.current) return
+    circle.current?.remove()
+    circle.current = null
+    marker.current.setLatLng(spot)
+    m.setView(spot, CITY_ZOOM)
+    setLive(null)
+    setTownInstead(town!.trim())
+  }
+
+  const showFix = (fix: Fix) => {
+    if (fix.accuracy > APPROXIMATE_ABOVE && town?.trim()) {
+      const m = map.current
+      void lookUpTown().then((spot) => {
+        if (map.current !== m) return
+        if (spot && distance(spot, [fix.latitude, fix.longitude]) > ANOTHER_TOWN)
+          showTypedTown(spot)
+        else showDeviceFix(fix)
+      })
+      return
+    }
+    showDeviceFix(fix)
+  }
+
+  const showDeviceFix = ({ latitude: lat, longitude: lng, accuracy }: Fix) => {
     const L = leaflet.current
     if (!L || !map.current || !marker.current) return
+    setTownInstead(null)
     marker.current.setLatLng([lat, lng])
     map.current.setView([lat, lng], zoomForAccuracy(accuracy))
     if (circle.current) circle.current.setLatLng([lat, lng]).setRadius(accuracy)
@@ -242,7 +286,7 @@ const OpenStreetMapPin: React.FC<PinProps & { replacingGoogle?: boolean }> = ({
         } else if (!pinned && town?.trim()) {
           // Start at the town they typed, if OpenStreetMap knows it; the pin is not placed until
           // they move it. Only the town, state and country are sent, never the street
-          void findTown(town, state, country).then((spot) => {
+          void lookUpTown().then((spot) => {
             if (!spot || cancelled || touched.current || map.current !== m) return
             m.setView(spot, CITY_ZOOM)
             pin.setLatLng(spot)
@@ -278,6 +322,8 @@ const OpenStreetMapPin: React.FC<PinProps & { replacingGoogle?: boolean }> = ({
     circle.current = null
     tiles.current = null
     touched.current = false
+    townSpot.current = null
+    setTownInstead(null)
     setOpen(false)
     setLive(null)
     where.clear()
@@ -346,10 +392,18 @@ const OpenStreetMapPin: React.FC<PinProps & { replacingGoogle?: boolean }> = ({
               Your browser asks before it shares your location.
             </span>
           </div>
-          {where.message && (
+          {townInstead ? (
             <p className="measure mt-3 text-base" role="alert">
-              {where.message}
+              Your device could only guess where you are, and its guess was far from{' '}
+              {townInstead}, the town you gave. So the map shows {townInstead}. Drag the pin to
+              your exact place.
             </p>
+          ) : (
+            where.message && (
+              <p className="measure mt-3 text-base" role="alert">
+                {where.message}
+              </p>
+            )
           )}
           <div className="mt-4">
             <MapStyleToggle
@@ -374,7 +428,7 @@ const OpenStreetMapPin: React.FC<PinProps & { replacingGoogle?: boolean }> = ({
                   ? `Pin at ${describeCoordinates(live.lat, live.lng)}`
                   : ''}
           </p>
-          {where.fix && (
+          {where.fix && !townInstead && (
             <p className="muted text-base">
               Your device placed you {describeAccuracy(where.fix.accuracy)}: the shaded circle.
             </p>
@@ -400,6 +454,15 @@ const OpenStreetMapPin: React.FC<PinProps & { replacingGoogle?: boolean }> = ({
       )}
     </div>
   )
+}
+
+/** Metres between two points, along the earth's surface */
+const distance = ([lat1, lng1]: [number, number], [lat2, lng2]: [number, number]): number => {
+  const rad = Math.PI / 180
+  const a =
+    Math.sin(((lat2 - lat1) * rad) / 2) ** 2 +
+    Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(((lng2 - lng1) * rad) / 2) ** 2
+  return 2 * 6_371_000 * Math.asin(Math.sqrt(a))
 }
 
 /**
