@@ -87,7 +87,8 @@ export type BuiltEmail = { subject: string; text: string; html: string }
 const htmlPart = (part: EmailPart): string => {
   switch (part.kind) {
     case 'paragraph':
-      return `<p style="margin:0 0 18px;font-family:${SERIF};font-size:16px;line-height:1.65;color:${INK}">${withMailtos(part.text, GREEN)}</p>`
+      // A line break inside a paragraph is kept, so a signature stays on its own lines
+      return `<p style="margin:0 0 18px;font-family:${SERIF};font-size:16px;line-height:1.65;color:${INK}">${withMailtos(part.text, GREEN).replace(/\n/g, '<br />')}</p>`
     case 'code':
       return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0"><tr><td align="center" style="padding:22px 20px;background-color:${PAPER};border:1px solid ${RULE}">
 <div style="font-family:${SERIF};font-size:11px;letter-spacing:0.18em;text-transform:uppercase;color:${MUTED};margin-bottom:8px">Verification Code</div>
