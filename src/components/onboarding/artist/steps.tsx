@@ -95,8 +95,8 @@ const DateOfBirth: React.FC<{
       <p className="muted mb-2 text-base" id={`${id}-hint`}>
         You need to be 18 or over to apply.
       </p>
-      <div className="flex flex-wrap gap-5">
-        <div className="w-[90px]">
+      <div className="grid max-w-[26rem] grid-cols-[4.5rem_minmax(0,1fr)_5.5rem] items-end gap-3 sm:gap-5">
+        <div>
           <label className="muted block" htmlFor={`${id}-day`}>
             Day
           </label>
@@ -112,7 +112,7 @@ const DateOfBirth: React.FC<{
             value={parts.day}
           />
         </div>
-        <div className="w-[200px] max-w-full">
+        <div className="min-w-0">
           <label className="muted block" htmlFor={`${id}-month`}>
             Month
           </label>
@@ -132,7 +132,7 @@ const DateOfBirth: React.FC<{
             ))}
           </select>
         </div>
-        <div className="w-[120px]">
+        <div>
           <label className="muted block" htmlFor={`${id}-year`}>
             Year
           </label>
