@@ -208,6 +208,32 @@ test.describe('with permission, on a computer-like fix', () => {
   })
 })
 
+// The founder's case (Ticket #15): in Kathua, a computer's guess can be the provider's office in
+// Jammu, 70 km away. The town typed on the form wins over a rough guess from another town.
+test.describe('with permission, on a computer that guesses another town', () => {
+  test.use({
+    geolocation: { latitude: 32.73, longitude: 74.86, accuracy: 20_000 },
+    permissions: ['geolocation'],
+  })
+
+  test('shows the town they typed, and says why', async ({ page }) => {
+    const searches = await answerMapRequests(page)
+    await toAddressStep(page)
+    await page.getByRole('button', { name: 'Use my current location' }).first().click()
+    await expect(
+      page.getByRole('alert').filter({
+        hasText: 'its guess was far from Kathua, the town you gave. So the map shows Kathua.',
+      }),
+    ).toBeVisible({ timeout: 30_000 })
+    await expect(tilesAtZoom(page, 12).first()).toBeAttached()
+    expect(searches[0]?.searchParams.get('q')).toBe('Kathua, Jammu and Kashmir, India')
+    // Neither the guess's circle nor a pin from it: nothing is placed until they move the pin
+    await expect(page.locator('.location-map path.location-accuracy')).toHaveCount(0)
+    await expect(page.getByRole('status').filter({ hasText: 'Pin at' })).toHaveCount(0)
+    await expect(page.getByText('Your device placed you')).toHaveCount(0)
+  })
+})
+
 test('opens at the typed town, asking OpenStreetMap for the town only', async ({ page }) => {
   const searches = await answerMapRequests(page)
   await toAddressStep(page)

@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { EmailFooter } from '@/email/footer'
+import { EMAIL_SIGNATURE } from '@/components/house/founder'
 import { buildEmail, recipientIdentifier } from '@/email/layout'
 
 /*
@@ -91,5 +92,34 @@ describe('the email template', () => {
     expect(html).toContain('AT-7K3Q9')
     expect(html).toContain('href="https://pjk.co.in/collaborate/signin"')
     expect(text).toContain('Sign in: https://pjk.co.in/collaborate/signin')
+  })
+
+  it('keeps the signature on its three lines, in the HTML and the text', () => {
+    const { html, text } = buildEmail({
+      subject: 'We have your application (CA-0001)',
+      preheader: 'Thank you for applying.',
+      parts: [{ kind: 'paragraph', text: EMAIL_SIGNATURE }],
+      footer,
+      recipient: { email: 'asha@example.com' },
+    })
+    expect(html).toContain(
+      'Yuvraj Singh Pathania<br />Proprietor, PAT &#38; J.K. Co.<br />Founder &#38; Creative Director, Phulhaar Gallery',
+    )
+    expect(text).toContain(
+      'Yuvraj Singh Pathania\nProprietor, PAT & J.K. Co.\nFounder & Creative Director, Phulhaar Gallery',
+    )
+  })
+
+  it('has a dark mode, and shows the logo and social marks on light panels', () => {
+    const { html } = build({ email: 'asha@example.com' })
+    expect(html).toContain('<meta name="color-scheme" content="light dark" />')
+    expect(html).toContain('@media (prefers-color-scheme:dark)')
+    expect(html).toContain('[data-ogsc] .e-ink')
+    expect(html).toContain('/brand/pjk-logo-email-on-white.png')
+    expect(html).toContain('/brand/pjk-logo-email-on-ivory.png')
+    expect(html).not.toContain('/brand/pjk-logo-email.png')
+    // Every paragraph's text and the card take their dark colours
+    expect(html).toMatch(/<p class="e-ink" style=/)
+    expect(html).toMatch(/class="e-card[^"]*" style="max-width:600px/)
   })
 })

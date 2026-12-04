@@ -6,6 +6,7 @@ import config from '@/payload.config'
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
+import { storeKycDocument } from '@/kyc/service'
 import { planWipe, runWipe } from '@/launch/wipe'
 import { wipeEndpoints } from '@/launch/wipeEndpoints'
 import { ensureApplication } from '@/members/accounts'
@@ -15,19 +16,20 @@ import { createSession } from '@/security/memberSession'
 import { execute } from '@/utilities/sql'
 
 import { openApplicationsForTests } from '../helpers/applicationsOpen'
+import { removeKycFor } from '../helpers/kyc'
 
 /*
  * The wipe before launch removes test people outright, with everything of theirs, so no test ID
- * stays taken; anyone on the keep list is left exactly as they were. Everyone here is made up
- * (@wipe.example.test), and the wipe is planned with only them in view.
+ * stays taken. Anyone on the keep list keeps their account, applications and pictures, but not
+ * their identity check; every Help Center ticket goes, and every contact message stays (Ticket
+ * #15, point 6). Everyone here is made up (@wipe.example.test), and the wipe is planned with only
+ * them in view.
  */
 
 let payload: Payload
 let closeApplications: () => Promise<void>
 const DOMAIN = '@wipe.example.test'
 const unique = (label: string) => `${label}-${Math.random().toString(36).slice(2, 10)}${DOMAIN}`
-const ours = <T extends { email?: string | null }>(rows: T[]) =>
-  rows.filter((r) => r.email?.endsWith(DOMAIN))
 
 const picture = () =>
   sharp({ create: { width: 900, height: 700, channels: 3, background: { r: 40, g: 90, b: 60 } } })
@@ -46,6 +48,7 @@ const count = async (table: string, where: ReturnType<typeof sql>) =>
 
 const cleanup = async () => {
   const like = `%${DOMAIN}`
+  await removeKycFor(payload, like)
   await execute(payload, sql`DELETE FROM applications WHERE curator_email LIKE ${like}`)
   await execute(payload, sql`DELETE FROM enquiries WHERE email LIKE ${like}`)
   await execute(payload, sql`DELETE FROM help_tickets WHERE member_code LIKE 'AT-WIP%'`)
@@ -76,7 +79,7 @@ afterAll(async () => {
 })
 
 describe('the wipe before launch', () => {
-  it('removes a test person with everything of theirs, and leaves a kept person as they were', async () => {
+  it('removes a test person with everything of theirs, and keeps a kept person but not their identity check', async () => {
     const testEmail = unique('tester')
     const keptEmail = unique('real')
     const tester = await ensureApplication(payload, { email: testEmail, type: 'artist' })
@@ -87,6 +90,11 @@ describe('the wipe before launch', () => {
     )
     const testPicture = await ingestPortfolioImage(payload, tester.member, await picture())
     const realPicture = await ingestPortfolioImage(payload, real.member, await picture())
+    const realDocument = await storeKycDocument(payload, {
+      member: real.member,
+      kind: 'other-id',
+      bytes: Buffer.from('%PDF-1.7\n% a made-up passport page\n%%EOF\n'),
+    })
     await createSession(payload, { memberId: tester.member.id })
     await execute(
       payload,
@@ -106,24 +114,36 @@ describe('the wipe before launch', () => {
             VALUES (${code.slice(-5)}, 'artist', 'technical', ${code}, 'active', now(), now())`,
       )
 
-    const plan = await planWipe(payload, [keptEmail.toUpperCase()])
+    // A slip in an address to keep stops the wipe before anything goes
+    const slipped = await planWipe(payload, [keptEmail.replace('real', 'reel')])
+    expect(slipped.keepUnmatched).toHaveLength(1)
+    expect((await runWipe(payload, slipped)).failed[0]).toMatch(/nothing was deleted/)
+    expect(await count('members', sql`id = ${tester.member.id}`)).toBe(1)
+
+    const plan = await planWipe(payload, [` ${keptEmail.toUpperCase()}\n`])
+    expect(plan.keepUnmatched).toEqual([])
     // Only this test's people are wiped: everything else in the database is kept
     const mine = (email: string | null) => Boolean(email?.endsWith(DOMAIN))
     plan.members = plan.members.filter((m) => mine(m.email))
-    plan.curators = plan.curators.filter((c) => mine(c.email))
-    plan.enquiries = plan.enquiries.filter((e) => mine(e.email))
+    plan.keptMembers = plan.keptMembers.filter((m) => mine(m.email))
+    plan.unlinked = plan.unlinked.filter((a) => mine(a.email))
     plan.helpTickets = plan.helpTickets.filter((t) => t.memberCode?.startsWith('AT-WIP'))
-    plan.formSubmissions = []
+    plan.strayPictures = []
+    plan.strayIdentity = { documents: [], records: [] }
 
     expect(plan.members.map((m) => m.email)).toEqual([testEmail])
-    expect(ours(plan.keptMembers).map((m) => m.email)).toEqual([keptEmail])
-    expect(plan.curators).toHaveLength(1)
-    expect(plan.enquiries.map((e) => e.email)).toEqual([testEmail])
-    expect(plan.helpTickets.map((t) => t.memberCode)).toEqual(['AT-WIPE1'])
+    expect(plan.keptMembers).toMatchObject([
+      { email: keptEmail, ids: ['AT-WIPE2'], pictures: 1, identity: true, agreements: 0 },
+    ])
+    expect(plan.unlinked).toHaveLength(1)
+    // Every ticket goes, a kept person's too
+    expect(plan.helpTickets.map((t) => t.memberCode).sort()).toEqual(['AT-WIPE1', 'AT-WIPE2'])
+    expect(plan.messagesKept.enquiries).toBeGreaterThanOrEqual(2)
 
     const result = await runWipe(payload, plan)
     expect(result.failed).toEqual([])
     expect(result.members).toBe(1)
+    expect(result.helpTickets).toBe(2)
 
     // The test person is gone, row and all
     expect(await count('members', sql`id = ${tester.member.id}`)).toBe(0)
@@ -131,15 +151,17 @@ describe('the wipe before launch', () => {
     expect(await count('portfolio_images', sql`id = ${testPicture.id}`)).toBe(0)
     expect(await count('member_sessions', sql`member_id = ${tester.member.id}`)).toBe(0)
     expect(await count('applications', sql`curator_email LIKE ${`curator-%${DOMAIN}`}`)).toBe(0)
-    expect(await count('enquiries', sql`email = ${testEmail}`)).toBe(0)
-    expect(await count('help_tickets', sql`member_code = 'AT-WIPE1'`)).toBe(0)
+    expect(await count('help_tickets', sql`member_code LIKE 'AT-WIPE%'`)).toBe(0)
 
-    // The kept person is untouched
+    // The kept person keeps their account, application and picture, but not their identity check
     expect(await count('members', sql`id = ${real.member.id}`)).toBe(1)
     expect(await count('applications', sql`id = ${real.application.id}`)).toBe(1)
     expect(await count('portfolio_images', sql`id = ${realPicture.id}`)).toBe(1)
+    expect(await count('kyc_documents', sql`id = ${realDocument.id}`)).toBe(0)
+
+    // Every contact message stays, the test person's too
+    expect(await count('enquiries', sql`email = ${testEmail}`)).toBe(1)
     expect(await count('enquiries', sql`email = ${keptEmail}`)).toBe(1)
-    expect(await count('help_tickets', sql`member_code = 'AT-WIPE2'`)).toBe(1)
 
     // And the security log says what happened
     const logged = await payload.find({
@@ -180,23 +202,40 @@ describe('the wipe from the admin panel', () => {
   it('shows a super admin the plan, and deletes nothing without WIPE typed', async () => {
     const shown = await view!.handler(request(['super-admin']))
     expect(shown.status).toBe(200)
-    const plan = (await shown.json()) as { members: { id: number }[]; curators: { id: number }[] }
-    expect(Array.isArray(plan.members) && Array.isArray(plan.curators)).toBe(true)
+    const plan = (await shown.json()) as { members: { id: number }[]; unlinked: { id: number }[] }
+    expect(Array.isArray(plan.members) && Array.isArray(plan.unlinked)).toBe(true)
 
     const unconfirmed = await carryOut!.handler(
       request(['super-admin'], {
         confirm: 'wipe',
         members: plan.members.map((m) => m.id),
-        curators: plan.curators.map((c) => c.id),
+        unlinked: plan.unlinked.map((a) => a.id),
       }),
     )
     expect(unconfirmed.status).toBe(400)
   })
 
+  it('deletes nothing when an address to keep belongs to no account', async () => {
+    const before = await count('members', sql`true`)
+    const shown = await view!.handler(request(['super-admin']))
+    const plan = (await shown.json()) as { members: { id: number }[]; unlinked: { id: number }[] }
+    const refused = await carryOut!.handler(
+      request(['super-admin'], {
+        confirm: 'WIPE',
+        keep: [unique('nobody')],
+        members: plan.members.map((m) => m.id),
+        unlinked: plan.unlinked.map((a) => a.id),
+      }),
+    )
+    expect(refused.status).toBe(400)
+    expect(((await refused.json()) as { message: string }).message).toMatch(/^No account has/)
+    expect(await count('members', sql`true`)).toBe(before)
+  })
+
   it('deletes nothing when the list has changed since it was shown', async () => {
     const before = await count('members', sql`true`)
     const stale = await carryOut!.handler(
-      request(['super-admin'], { confirm: 'WIPE', members: [-1], curators: [] }),
+      request(['super-admin'], { confirm: 'WIPE', members: [-1], unlinked: [] }),
     )
     expect(stale.status).toBe(409)
     expect(await count('members', sql`true`)).toBe(before)

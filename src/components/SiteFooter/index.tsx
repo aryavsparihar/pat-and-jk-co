@@ -92,7 +92,7 @@ export const SiteFooter: React.FC<Props> = ({ settings }) => {
               {/* eslint-disable-next-line @next/next/no-img-element -- a 6 KB transparent mark */}
               <img
                 alt="PJK"
-                className="mb-[22px] block h-auto w-40"
+                className="mb-[22px] block h-auto w-32 sm:w-40"
                 height={77}
                 src="/brand/pjk-monogram-light.png"
                 width={160}
@@ -160,9 +160,17 @@ export const SiteFooter: React.FC<Props> = ({ settings }) => {
           </div>
 
           <div className="flex min-w-0 flex-[2.2_1_520px] flex-col gap-9">
-            <nav aria-label="Footer" className="flex flex-wrap gap-x-10 gap-y-8">
-              {COLUMNS.map((column) => (
-                <div className="flex-[1_1_160px]" key={column.heading}>
+            {/* On a phone, a fixed grid of two columns, the third link column across both, so
+                every phone shows the same footer; from 640 pixels, the columns side by side */}
+            <nav
+              aria-label="Footer"
+              className="grid grid-cols-2 gap-x-6 gap-y-8 sm:flex sm:flex-wrap sm:gap-x-10"
+            >
+              {COLUMNS.map((column, i) => (
+                <div
+                  className={`min-w-0 sm:flex-[1_1_160px] ${i === COLUMNS.length - 1 ? 'col-span-2' : ''}`}
+                  key={column.heading}
+                >
                   <p className="footer-heading mb-4">{column.heading}</p>
                   <ul className="flex flex-col gap-[11px] text-lg">
                     {column.links.map((link) => (
@@ -179,16 +187,19 @@ export const SiteFooter: React.FC<Props> = ({ settings }) => {
 
             <div className="border-t border-[#3f5a4a] pt-6">
               <p className="footer-heading mb-4">Get in touch</p>
-              <ul className="flex flex-wrap gap-x-10 gap-y-[18px] text-[17px]">
+              <ul className="grid grid-cols-2 gap-x-6 gap-y-[18px] text-base sm:flex sm:flex-wrap sm:gap-x-10 sm:text-[17px]">
                 {contacts.map((contact) => (
-                  <li className="flex-[1_1_160px]" key={contact.email}>
+                  <li
+                    className="min-w-0 [overflow-wrap:anywhere] sm:flex-[1_1_160px]"
+                    key={contact.email}
+                  >
                     <span className="block text-sm text-[#a9bcae]">{contact.label}</span>
                     <a className="footer-link underline" href={`mailto:${contact.email}`}>
                       {contact.email}
                     </a>
                   </li>
                 ))}
-                <li className="flex-[1_1_160px]">
+                <li className="min-w-0 sm:flex-[1_1_160px]">
                   <span className="block text-sm text-[#a9bcae]">Help Center</span>
                   <Link className="footer-link underline" href="/help">
                     Help
@@ -200,7 +211,7 @@ export const SiteFooter: React.FC<Props> = ({ settings }) => {
         </div>
 
         <div className="container">
-          <div className="flex flex-wrap justify-between gap-x-7 gap-y-3 border-t border-[#3f5a4a] pb-[26px] pt-5 text-[15px] text-[#d6dfd8]">
+          <div className="flex flex-col gap-x-7 gap-y-3 border-t border-[#3f5a4a] pb-[26px] pt-5 text-[15px] text-[#d6dfd8] sm:flex-row sm:flex-wrap sm:justify-between">
             <p>
               © {year} {name}
             </p>

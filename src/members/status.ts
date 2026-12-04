@@ -82,7 +82,7 @@ export const applicationStatus = (
         key: 'sent',
         line: 'Sent. We are reading it.',
         detail: `Sent on ${longDate(application.submittedAt)}. We will write to you within seven days.`,
-        link: { label: 'View what you sent', href: formOf(type) },
+        link: { label: 'View what you sent', href: `${formOf(type)}#what-you-sent` },
       }
     case 'changes-requested':
       return {

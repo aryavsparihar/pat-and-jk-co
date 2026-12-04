@@ -68,27 +68,33 @@ export default async function HomePage({ params }: Args) {
   return (
     <div className="house">
       <section className="house-wrap flex flex-col items-center pb-[clamp(4rem,8vw,6rem)] pt-[clamp(3.5rem,7vw,5.5rem)] text-center">
+        {/*
+         * The opening of the site before the overhaul, which the founder asked to keep (Ticket
+         * #15, point 1): the monogram is wiped in like ink drawn across the page, then the lines
+         * under it rise one after another. Just over a second, and none of it for visitors who
+         * prefer less motion (globals.css, .intro-mark and .intro-line).
+         */}
         {/* eslint-disable-next-line @next/next/no-img-element -- the transparent monogram as given */}
         <img
           alt="PJK monogram"
-          className="mb-[clamp(2.5rem,5vw,3.5rem)] block h-auto w-[min(270px,70vw)]"
+          className="intro-mark mb-[clamp(2.5rem,5vw,3.5rem)] block h-auto w-[min(270px,70vw)]"
           height={209}
           src="/brand/pjk-monogram.png"
           width={432}
         />
-        <h1 className="mb-7 max-w-[820px] font-display text-[clamp(2.5rem,5.5vw,4rem)] font-normal leading-[1.08] text-primary">
+        <h1 className="intro-line mb-7 max-w-[820px] font-display [--intro-delay:0.95s] text-[clamp(2.5rem,5.5vw,4rem)] font-normal leading-[1.08] text-primary">
           {/* The founder's line breaks and capitals (1 December 2026), on a phone as on a computer */}
           {/* The space keeps the words apart for screen readers and search engines */}
           A House for Art and Craft, and{' '}
           <br />
           for the names behind it
         </h1>
-        <p className="mb-10 max-w-[720px] text-[clamp(1.2rem,1.8vw,1.375rem)] leading-[1.65]">
+        <p className="intro-line mb-10 max-w-[720px] text-[clamp(1.2rem,1.8vw,1.375rem)] leading-[1.65] [--intro-delay:1.05s]">
           PAT &amp; J.K. Co. was founded in Kathua, Jammu and Kashmir, in India’s far north, to give
           good work, and the people who make it, their due. Each venture trades under its own name.
           The first is Phulhaar Gallery.
         </p>
-        <Link className="house-tl" href="/about">
+        <Link className="house-tl intro-line [--intro-delay:1.15s]" href="/about">
           About the house
         </Link>
       </section>

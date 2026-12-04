@@ -33,15 +33,15 @@ export const SectionNav: React.FC<{ data: unknown }> = ({ data }) => {
         {groups.map((group) => (
           <li key={group.id}>
             <p className="label mb-2">
-              <a className="hover:underline" href={`#${group.id}`}>
+              <a className="tap hover:underline" href={`#${group.id}`}>
                 {group.label}
               </a>
             </p>
-            <ul className="grid gap-y-1.5">
+            <ul className="grid gap-y-1.5 pointer-coarse:gap-y-0">
               {group.links.map((link) => (
                 <li key={link.id}>
                   <a
-                    className="underline decoration-transparent underline-offset-[0.22em] hover:decoration-current"
+                    className="underline decoration-transparent underline-offset-[0.22em] hover:decoration-current pointer-coarse:inline-block pointer-coarse:py-[9px]"
                     href={`#${link.id}`}
                   >
                     {link.label}

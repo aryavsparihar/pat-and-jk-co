@@ -70,7 +70,9 @@ export default async function ContactPage({ params, searchParams }: Args) {
                 <div key={a.email}>
                   <dt className="house-small mb-1">{a.label}</dt>
                   <dd className="m-0 text-[1.1875rem]">
-                    <a href={`mailto:${a.email}`}>{a.email}</a>
+                    <a className="tap" href={`mailto:${a.email}`}>
+                      {a.email}
+                    </a>
                   </dd>
                 </div>
               ))}

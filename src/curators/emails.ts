@@ -1,5 +1,6 @@
 import type { Payload } from 'payload'
 
+import { EMAIL_SIGNATURE } from '@/components/house/founder'
 import { emailFooter } from '@/email/footer'
 import { buildEmail, type EmailPart } from '@/email/layout'
 import { getServerSideURL } from '@/utilities/getURL'
@@ -29,10 +30,7 @@ type Curator = {
   keepOnFile: boolean
 }
 
-const SIGN_OFF = [
-  'With best wishes,',
-  'Yuvraj Singh Pathania\nProprietor, PAT & J.K. Co.\nFounder and Creative Director, Phulhaar Gallery',
-]
+const SIGN_OFF = ['With best wishes,', EMAIL_SIGNATURE]
 
 /** Sends what the team wrote, paragraph by paragraph, signed by the founder */
 export const sendCuratorEmail = async (

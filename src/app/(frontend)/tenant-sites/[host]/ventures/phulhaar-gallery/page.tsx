@@ -58,7 +58,7 @@ export default async function PhulhaarPage({ params }: Args) {
     <div className="house bg-[var(--phulhaar-cream)]">
       <div className="house-wrap">
         <nav aria-label="Breadcrumb" className="house-small pt-9 text-[13px]">
-          <Link className="!text-[var(--muted-ink)]" href="/ventures">
+          <Link className="tap !text-[var(--muted-ink)]" href="/ventures">
             Ventures
           </Link>
           <span aria-hidden className="mx-2">
