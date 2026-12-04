@@ -12,8 +12,8 @@ minimumReleaseAge: 10080
 # remove one once the package that brings it in ships the fix itself (check with `pnpm why`).
 overrides:
   # Admin code editor (monaco-editor): GHSA-p98j-92pf-mc4p, then the SAFE_FOR_TEMPLATES and IN_PLACE
-  # bypasses (GHSA-cg2g-xh64-v4q7) fixed in 3.4.17
-  dompurify: ">=3.4.17"
+  # bypasses (GHSA-cg2g-xh64-v4q7) fixed in 3.4.17, then GHSA-hrxw-jjj6-2g2j fixed in 3.5.0
+  dompurify: ">=3.5.0"
   # Build tooling
   esbuild: ">=0.25.0"
   # payload: DoS, TLS validation bypass and cookie disclosure advisories fixed in 7.29.1, then a DoS
