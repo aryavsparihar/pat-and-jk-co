@@ -207,17 +207,11 @@ export const HowWeUseYourDetails: React.FC<{
       ))}
     </dl>
     <p className="mb-5 mt-[18px] text-base">
-      <a className="link" href="/privacy" rel="noopener" target="_blank">
+      <a className="link tap" href="/privacy" rel="noopener" target="_blank">
         Read the full privacy notice
       </a>
     </p>
-    <Check
-      checked={checked}
-      error={error}
-      label={checkbox}
-      name={name}
-      onValue={onValue}
-    />
+    <Check checked={checked} error={error} label={checkbox} name={name} onValue={onValue} />
     {children}
   </div>
 )
