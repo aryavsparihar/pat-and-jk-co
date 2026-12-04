@@ -238,8 +238,13 @@ const DARK_STYLES = `:root{color-scheme:light dark;supported-color-schemes:light
 
 /** Which dark-mode classes an element takes, read from the colours in its inline style */
 const darkClasses = (style: string): string[] => {
+  // The style's declarations, each as "property:value" in lower case without spaces
+  const declarations = style
+    .split(';')
+    .map((d) => d.replace(/\s+/g, '').toLowerCase())
+    .filter(Boolean)
   const has = (property: string, value: string) =>
-    new RegExp(`(?:^|;)\\s*${property}:\\s*${value}(?:\\s|;|$)`, 'i').test(style)
+    declarations.includes(`${property}:${value}`.toLowerCase())
   const classes: string[] = []
   const button = has('background-color', GREEN) && has('color', PAPER)
   if (button) return ['e-btn']
