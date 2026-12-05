@@ -7,6 +7,11 @@ allowBuilds:
 # A package version must have been published for a week before pnpm will install it, so a
 # hijacked release is usually found and pulled before it reaches us (in minutes)
 minimumReleaseAge: 10080
+# cross-spawn 7.1.2 fixes GHSA-ghv9-86vm-4v8m and GHSA-m6qr-m48x-3xhh. It was published on
+# 29 November and is let in a day early so the fix can ship. Remove this after 6 December 2026,
+# when it passes the wait on its own.
+minimumReleaseAgeExclude:
+  - cross-spawn
 
 # Pull transitive dependencies up to patched releases. Each line names the advisory it answers;
 # remove one once the package that brings it in ships the fix itself (check with `pnpm why`).
@@ -40,6 +45,9 @@ overrides:
   # Payload, Next and the Neon driver: memory exhaustion from unbounded automatic pong replies,
   # GHSA-37g9-w4hg-h9qr, fixed in 8.23.0
   "ws@>=8.0.0 <8.23.0": "^8.23.0"
+  # cross-env, execa and @vercel/oidc: command injection when spawning Windows batch files,
+  # GHSA-ghv9-86vm-4v8m and GHSA-m6qr-m48x-3xhh, fixed in 7.1.2
+  "cross-spawn@<7.1.2": "^7.1.2"
 
 # Advisories that cannot be fixed yet, each with why it does not reach the site and a date to look
 # again. CI fails on any other high or critical advisory (.github/workflows/security.yml). The same
@@ -54,11 +62,6 @@ auditConfig:
     # generator (both build tooling): slow matching on crafted extglob patterns. No fixed version
     # exists yet; the patterns are always our own, never anything a visitor sends. Review 2026-12-31
     - GHSA-fc5q-39xc-vjpf
-    # cross-spawn 7.0.6, through cross-env, execa and @vercel/oidc: command injection when spawning
-    # Windows batch files. The site and CI run on Linux and never spawn a batch file. The fix,
-    # 7.1.2, is younger than minimumReleaseAge until 6 December; then override cross-spawn to
-    # ^7.1.2 and remove this line. Review 2026-12-06
-    - GHSA-ghv9-86vm-4v8m
 
 # Small fixes to packages, until their authors make them. Each patch says why inside. When the
 # package is updated the patch must still apply, or the install fails and says so.
