@@ -42,13 +42,27 @@ for (const m of plan.members)
     `  ${m.email ?? '(deleted)'}  ${m.ids.join(', ') || 'no member ID'}  ${m.applications.join(', ')}`,
   )
 console.log(`Members kept: ${plan.keptMembers.length}`)
-for (const m of plan.keptMembers) console.log(`  ${m.email}  ${m.ids.join(', ')}`)
-console.log(`Guest curators to delete: ${plan.curators.length}`)
-for (const c of plan.curators) console.log(`  ${c.email ?? ''}  ${c.reference}`)
-console.log(`Contact and enquiry messages to delete: ${plan.enquiries.length}`)
+for (const m of plan.keptMembers)
+  console.log(
+    `  ${m.email}  ${m.ids.join(', ')}  ${m.applications.join(', ')}  ${m.pictures} picture(s)` +
+      (m.identity ? '  identity check removed' : '') +
+      (m.agreements ? `  ${m.agreements} signed agreement(s) removed with it` : ''),
+  )
+if (plan.keepUnmatched.length)
+  console.log(`No account has: ${plan.keepUnmatched.join(', ')}. The wipe will not run.`)
+console.log(`Applications without an account to delete: ${plan.unlinked.length}`)
+for (const a of plan.unlinked) console.log(`  ${a.email ?? ''}  ${a.reference}`)
+console.log(`Pictures that belong to no one: ${plan.strayPictures.length}`)
 console.log(`Help Center tickets to delete: ${plan.helpTickets.length}`)
-console.log(`Older form submissions to delete: ${plan.formSubmissions.length}`)
+console.log(
+  `Identity checks and documents that belong to no one: ` +
+    `${plan.strayIdentity.records.length + plan.strayIdentity.documents.length}`,
+)
 console.log('Rate-limit counters and unused sign-in codes are cleared too.')
+console.log(
+  `Kept as they are: ${plan.messagesKept.enquiries} contact message(s) and ` +
+    `${plan.messagesKept.formSubmissions} older form submission(s).`,
+)
 
 if (!apply) {
   console.log('\nNothing has been deleted. Run again with --apply to delete.\n')
@@ -68,8 +82,8 @@ if (typed.trim() !== `WIPE ${database}`) {
 const result = await runWipe(payload, plan)
 console.log(
   `\nDeleted ${result.members} member(s), ${result.applications} application(s), ` +
-    `${result.pictures} picture(s), ${result.enquiries} message(s), ${result.helpTickets} ` +
-    `ticket(s) and ${result.formSubmissions} older form submission(s).`,
+    `${result.pictures} picture(s), ${result.identity} identity check(s) and ` +
+    `${result.helpTickets} ticket(s).`,
 )
 for (const failure of result.failed) console.log(`  Could not delete ${failure}`)
 console.log('')

@@ -1290,6 +1290,24 @@
 .house .house-tl:hover {
   text-decoration-thickness: 2px;
 }
+/*
+ * On a touch screen, the small standalone links get a taller hit area. Padding with an equal
+ * negative margin leaves the layout and the underline where they were; on an inline link the
+ * margin does nothing and the padding only adds to the area a finger can hit.
+ */
+@media (pointer: coarse) {
+  .house .house-tl,
+  .link-caps,
+  .tap {
+    padding-block: 0.75rem;
+    margin-block: -0.75rem;
+  }
+  /* Footer links stand 34px apart, so a smaller pad keeps each hit area off its neighbour */
+  .site-footer .footer-link {
+    padding-block: 0.5rem;
+    margin-block: -0.5rem;
+  }
+}
 .house-btn {
   display: inline-block;
   padding: 1rem 1.625rem;

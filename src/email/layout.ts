@@ -33,7 +33,9 @@ export const HELLO_INBOX = 'hello@pjk.co.in'
  * image would not load in an inbox).
  */
 const SITE = (process.env.NEXT_PUBLIC_SERVER_URL || 'https://pjk.co.in').replace(/\/$/, '')
-const LOGO_URL = `${SITE}/brand/pjk-logo-email.png`
+/** The logo on a light panel of its own, so it stays visible in dark mode (scripts/email-logos.ts) */
+const LOGO_URL = `${SITE}/brand/pjk-logo-email-on-white.png`
+const FOOTER_LOGO_URL = `${SITE}/brand/pjk-logo-email-on-ivory.png`
 const PRIVACY_URL = `${SITE}/privacy`
 /** The Help Center, at the far right of the social row (the founder, 13 November 2026) */
 export const HELP_CENTER_URL = `${SITE}/help`
@@ -87,7 +89,8 @@ export type BuiltEmail = { subject: string; text: string; html: string }
 const htmlPart = (part: EmailPart): string => {
   switch (part.kind) {
     case 'paragraph':
-      return `<p style="margin:0 0 18px;font-family:${SERIF};font-size:16px;line-height:1.65;color:${INK}">${withMailtos(part.text, GREEN)}</p>`
+      // A line break inside a paragraph is kept, so a signature stays on its own lines
+      return `<p style="margin:0 0 18px;font-family:${SERIF};font-size:16px;line-height:1.65;color:${INK}">${withMailtos(part.text, GREEN).replace(/\n/g, '<br />')}</p>`
     case 'code':
       return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0"><tr><td align="center" style="padding:22px 20px;background-color:${PAPER};border:1px solid ${RULE}">
 <div style="font-family:${SERIF};font-size:11px;letter-spacing:0.18em;text-transform:uppercase;color:${MUTED};margin-bottom:8px">Verification Code</div>
@@ -99,7 +102,7 @@ const htmlPart = (part: EmailPart): string => {
 <div style="font-family:${SERIF};font-size:20px;letter-spacing:0.06em;color:${GREEN};line-height:1.5">${escapeHtml(part.value)}</div>
 </td></tr></table>`
     case 'link':
-      return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:26px 0"><tr><td align="center" bgcolor="${GREEN}">
+      return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:26px 0"><tr><td align="center" bgcolor="${GREEN}" class="e-btn">
 <a href="${escapeHtml(part.url)}" target="_blank" style="display:inline-block;padding:13px 26px;background-color:${GREEN};color:${PAPER};font-family:${SERIF};font-size:14px;letter-spacing:0.08em;text-decoration:none;border:1px solid ${GREEN}">${escapeHtml(part.label)}</a>
 </td></tr></table>`
     case 'fields':
@@ -174,7 +177,7 @@ ${footer.socials
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
 <tr><td style="padding-bottom:20px;border-bottom:1px solid ${HAIRLINE};font-family:${SERIF};font-size:12.5px;line-height:1.6;color:${MUTED}">This is an automated operational communication sent from an unmonitored address by <strong>${escapeHtml(brand)}</strong> Please do not reply directly to this email. To reach us, write to <a href="mailto:${HELLO_INBOX}" style="color:${GREEN};text-decoration:underline">${HELLO_INBOX}</a> and quote your reference or member ID in any correspondence.</td></tr>
 <tr><td style="padding-top:22px">
-<a href="${SITE}" target="_blank" style="text-decoration:none"><img src="${LOGO_URL}" width="110" height="53" alt="${escapeHtml(brand)}" style="display:block;border:0;outline:none;text-decoration:none;width:110px;height:auto;margin-bottom:12px" /></a>
+<a href="${SITE}" target="_blank" style="text-decoration:none"><img src="${FOOTER_LOGO_URL}" width="124" height="68" alt="${escapeHtml(brand)}" style="display:block;border:0;outline:none;text-decoration:none;width:124px;height:auto;margin:-7px 0 5px -7px" /></a>
 <p style="margin:0;font-family:${SERIF};font-size:13px;line-height:1.55;color:${INK};font-weight:bold">${escapeHtml(brand)}</p>
 ${office.length ? `<p style="margin:2px 0 0 0;font-family:${SERIF};font-size:13px;line-height:1.55;color:${MUTED}">${office.join('<br />')}</p>` : ''}
 </td></tr>
@@ -199,6 +202,78 @@ const footerText = (footer: EmailFooter, brand: string, who: string) =>
     .filter(Boolean)
     .join('\n\n')
 
+/**
+ * Dark mode (Ticket #15, point 8). Apple Mail, iPhone Mail, Outlook on a Mac and Outlook.com follow
+ * these styles when the device is in dark mode: a dark letter, light text and a sand accent. Gmail
+ * and the Outlook apps ignore them and darken the email their own way; there the logo and the
+ * social marks still show, because each sits on a light panel drawn into the picture itself.
+ */
+const DARK = {
+  bg: '#101511',
+  card: '#171e19',
+  panel: '#1c241f',
+  rule: '#2e3832',
+  ink: '#ece7dc',
+  muted: '#bab5a9',
+  faint: '#9d9a90',
+  accent: '#e3cfa3',
+}
+
+const darkRules = (scope: string) =>
+  [
+    `${scope}.e-bg{background-color:${DARK.bg} !important}`,
+    `${scope}.e-card{background-color:${DARK.card} !important;border-color:${DARK.rule} !important}`,
+    `${scope}.e-panel{background-color:${DARK.panel} !important;border-color:${DARK.rule} !important}`,
+    `${scope}.e-rule{border-color:${DARK.rule} !important}`,
+    `${scope}.e-ink{color:${DARK.ink} !important}`,
+    `${scope}.e-muted{color:${DARK.muted} !important}`,
+    `${scope}.e-faint{color:${DARK.faint} !important}`,
+    `${scope}.e-accent{color:${DARK.accent} !important}`,
+    `${scope}.e-edge{border-left-color:${DARK.accent} !important;border-top-color:${DARK.accent} !important}`,
+    `${scope}.e-btn{background-color:${DARK.accent} !important;color:${DARK.bg} !important;border-color:${DARK.accent} !important}`,
+  ].join('')
+
+// Outlook.com marks the email [data-ogsc] (text) and [data-ogsb] (backgrounds) in dark mode
+const DARK_STYLES = `:root{color-scheme:light dark;supported-color-schemes:light dark}@media (prefers-color-scheme:dark){${darkRules('')}}${darkRules('[data-ogsc] ')}${darkRules('[data-ogsb] ')}`
+
+/** Which dark-mode classes an element takes, read from the colours in its inline style */
+const darkClasses = (style: string): string[] => {
+  // The style's declarations, each as "property:value" in lower case without spaces
+  const declarations = style
+    .split(';')
+    .map((d) => d.replace(/\s+/g, '').toLowerCase())
+    .filter(Boolean)
+  const has = (property: string, value: string) =>
+    declarations.includes(`${property}:${value}`.toLowerCase())
+  const classes: string[] = []
+  const button = has('background-color', GREEN) && has('color', PAPER)
+  if (button) return ['e-btn']
+  if (has('background-color', PAPER)) classes.push('e-bg')
+  if (has('background-color', '#ffffff')) classes.push('e-card')
+  if (has('background-color', PANEL)) classes.push('e-panel')
+  if (has('color', INK)) classes.push('e-ink')
+  if (has('color', MUTED)) classes.push('e-muted')
+  if (has('color', FAINT)) classes.push('e-faint')
+  if (has('color', GREEN)) classes.push('e-accent')
+  if (
+    style.includes(`border-left:3px solid ${GREEN}`) ||
+    style.includes(`border-top:4px solid ${GREEN}`)
+  )
+    classes.push('e-edge')
+  if (style.includes(RULE) || style.includes(HAIRLINE)) classes.push('e-rule')
+  return classes
+}
+
+/**
+ * Tags every element of the template with its dark-mode classes. The colours all come from the
+ * constants above, so the inline style says which class each one needs.
+ */
+const withDarkClasses = (html: string) =>
+  html.replace(/<([a-z]+)((?:\s(?!style=)[^>]*?)?)\sstyle="([^"]*)"/g, (tag, name, rest, style) => {
+    const classes = darkClasses(style)
+    return classes.length ? `<${name}${rest} class="${classes.join(' ')}" style="${style}"` : tag
+  })
+
 export const buildEmail = ({
   subject,
   preheader,
@@ -222,9 +297,10 @@ export const buildEmail = ({
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<meta name="color-scheme" content="light" />
-<meta name="supported-color-schemes" content="light" />
+<meta name="color-scheme" content="light dark" />
+<meta name="supported-color-schemes" content="light dark" />
 <title>${escapeHtml(subject)}</title>
+<style>${DARK_STYLES}</style>
 </head>
 <body style="margin:0;padding:0;background-color:${PAPER};-webkit-font-smoothing:antialiased">
 <span style="display:none !important;visibility:hidden;mso-hide:all;font-size:1px;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden">${escapeHtml(preheader)}&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;</span>
@@ -232,7 +308,7 @@ export const buildEmail = ({
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;background-color:#ffffff;border:1px solid ${RULE};border-top:4px solid ${GREEN}">
 <tr><td style="padding:32px 40px 24px 40px;border-bottom:1px solid ${HAIRLINE}">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
-<td align="left" valign="middle"><a href="${SITE}" target="_blank" style="text-decoration:none"><img src="${LOGO_URL}" width="156" height="75" alt="${escapeHtml(brand)}" style="display:block;border:0;outline:none;text-decoration:none;width:156px;height:auto;max-width:100%" /></a></td>
+<td align="left" valign="middle"><a href="${SITE}" target="_blank" style="text-decoration:none"><img src="${LOGO_URL}" width="176" height="96" alt="${escapeHtml(brand)}" style="display:block;border:0;outline:none;text-decoration:none;width:176px;height:auto;max-width:100%;margin:-10px 0 -10px -10px" /></a></td>
 <td align="right" valign="middle" style="font-family:${SERIF};font-size:11px;letter-spacing:0.18em;text-transform:uppercase;color:${MUTED}">${escapeHtml(brand)}</td>
 </tr></table>
 </td></tr>
@@ -246,5 +322,5 @@ ${footerHtml(footer, brand, who)}
 </html>`
 
   const text = [...parts.map(textPart), footerText(footer, brand, who)].join('\n\n')
-  return { subject, text, html }
+  return { subject, text, html: withDarkClasses(html) }
 }

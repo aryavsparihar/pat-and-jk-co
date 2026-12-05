@@ -10,3 +10,13 @@ export const FOUNDER_TITLES = [
 /** A square crop of the portrait on the Leadership page, 528 pixels, for up to 264 on screen */
 export const FOUNDER_PORTRAIT = '/brand/people/yuvraj-portrait.webp'
 export const FOUNDER_PORTRAIT_ALT = `Portrait of ${FOUNDER_NAME}`
+
+/**
+ * How the founder signs every automated email, on three lines (Ticket #15, point 5, 3 December
+ * 2026). The emails write "&" where the site's pages write "and", as he set it out.
+ */
+export const EMAIL_SIGNATURE = [
+  FOUNDER_NAME,
+  'Proprietor, PAT & J.K. Co.',
+  'Founder & Creative Director, Phulhaar Gallery',
+].join('\n')

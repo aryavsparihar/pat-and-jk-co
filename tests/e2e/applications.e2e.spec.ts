@@ -160,6 +160,17 @@ test('an artist applies step by step, stops halfway, and comes back', async ({ p
   expect(application.portfolio?.[2]).toMatchObject({ unit: 'in', width: 60.5, widthCm: 153.67 })
   expect(application.about?.consentProcessing).toBe(true)
   expect(application.declarations?.notCopy).toBe(true)
+
+  // "View what you sent" in the account opens a read-only copy, and it stays open
+  await page.goto('/account')
+  await page.getByRole('link', { name: 'View what you sent' }).first().click()
+  await expect(page).toHaveURL(/\/collaborate\/artists#what-you-sent$/)
+  await expect(page.getByRole('heading', { name: 'What you sent' })).toBeVisible()
+  await page.waitForTimeout(1500)
+  await expect(page.getByRole('heading', { name: 'What you sent' })).toBeVisible()
+  await expect(page.getByText('12 April 1990')).toBeVisible()
+  await expect(page.getByText('6 to 10 years')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Edit about you' })).toHaveCount(0)
 })
 
 test('a trade partner applies in one go, with no identity documents', async ({ page }) => {
@@ -230,6 +241,17 @@ test('a trade partner applies in one go, with no identity documents', async ({ p
     overrideAccess: true,
   })
   expect(records.totalDocs).toBe(0)
+
+  // "View what you sent" in the account opens a read-only copy, and it stays open
+  await page.goto('/account')
+  await page.getByRole('link', { name: 'View what you sent' }).first().click()
+  await expect(page).toHaveURL(/\/collaborate\/partners#what-you-sent$/)
+  await expect(page.getByRole('heading', { name: 'What you sent' })).toBeVisible()
+  await page.waitForTimeout(1500)
+  await expect(page.getByRole('heading', { name: 'What you sent' })).toBeVisible()
+  await expect(page.getByText('Example Art Advisory')).toBeVisible()
+  await expect(page.getByText('01ABCDE1234F1ZE')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Send my application' })).toHaveCount(0)
 })
 
 test('a member signs in again with a code, and a wrong code is refused', async ({ page }) => {

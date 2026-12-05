@@ -10,7 +10,8 @@ import React from 'react'
 /** "News · 4 min read": the post's first category, and how long it takes to read */
 export const postLine = (post: Post) => {
   const category = (post.categories ?? []).find((c) => typeof c === 'object')
-  const minutes = `${readingMinutes(post.content)} min read`
+  // No-break spaces keep "4 min read" on one line on a phone
+  const minutes = `${readingMinutes(post.content)}\u00a0min\u00a0read`
   return category && typeof category === 'object' ? `${category.title} · ${minutes}` : minutes
 }
 

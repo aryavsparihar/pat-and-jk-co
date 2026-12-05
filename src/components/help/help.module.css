@@ -304,6 +304,22 @@
   overflow: hidden;
 }
 @media (max-width: 560px) {
+  /* Below 16px, iPhone Safari zooms the page in on every field it focuses */
+  .input,
+  .linkRow .input,
+  .area {
+    font-size: 16px;
+  }
+  .check input,
+  .ticketToggle input {
+    width: 18px;
+    height: 18px;
+    flex: none;
+  }
+  .tool {
+    min-width: 44px;
+    min-height: 40px;
+  }
   .row {
     grid-template-columns: 1fr;
     gap: 0;

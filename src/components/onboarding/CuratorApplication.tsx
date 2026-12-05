@@ -419,7 +419,7 @@ export const CuratorApplication: React.FC<{ formToken: string }> = ({ formToken 
           <div className="grid gap-y-11">
             <fieldset className="grid gap-y-4">
               <legend className="label mb-1">Portfolio</legend>
-              <p className="muted -mt-2 text-base">
+              <p className="muted text-base">
                 A link to your portfolio, or a PDF of up to 20 MB.
               </p>
               <TextField
@@ -458,7 +458,7 @@ export const CuratorApplication: React.FC<{ formToken: string }> = ({ formToken 
 
             <fieldset className="grid gap-y-8" id={idFor('projects')}>
               <legend className="label mb-1">Two or three past projects</legend>
-              <p className="muted -mt-6 text-base">
+              <p className="muted text-base">
                 Exhibitions, collections or placements you shaped. Tell us what your own part was.
               </p>
               {errors.projects && (

@@ -45,7 +45,10 @@ export default async function JournalPost({ params }: Args) {
       <div className="house-wrap">
         <header className="flex flex-wrap gap-8 pb-16 pt-[clamp(3.5rem,7vw,5.5rem)]">
           <div className="flex flex-[1_1_200px] flex-col gap-2 pt-3">
-            <Link className="house-small !text-[var(--muted-ink)] !no-underline" href="/journal">
+            <Link
+              className="house-small tap !text-[var(--muted-ink)] !no-underline"
+              href="/journal"
+            >
               Journal
             </Link>
             {post.publishedAt && (

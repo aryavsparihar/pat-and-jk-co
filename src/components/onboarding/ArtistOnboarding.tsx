@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 
+import { ARTIST_DECLARATIONS } from '@/members/applicationNotice'
 import { ARTIST_STEPS, type ArtistStep } from '@/members/forms/schemas'
 import { stepValues } from '@/members/forms/values'
 import type { Application } from '@/payload-types'
@@ -10,7 +11,7 @@ import { HONEYPOT_FIELD } from '@/utilities/honeypot'
 import { api } from './api'
 import { AboutStep, AddressStep, PracticeStep, type Values } from './artist/steps'
 import { PortfolioStep } from './artist/Portfolio'
-import { ReviewStep } from './artist/Review'
+import { ApplicationSummary, ReviewStep } from './artist/Review'
 import { ApplicationSteps, ApplyHero, ApplySide } from './ApplyFrame'
 import { CodeSignIn } from './CodeSignIn'
 
@@ -70,6 +71,15 @@ const setAt = (object: Values, path: string, value: unknown): Values => {
     : value
   return copy
 }
+
+/** "3 December 2026", for when the application was sent */
+const sentOn = (iso: string) =>
+  new Date(iso).toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'Asia/Kolkata',
+  })
 
 type Phase =
   | { kind: 'loading' }
@@ -153,6 +163,12 @@ export const ArtistOnboarding: React.FC<{
       current = false
     }
   }, [fetchState, apply])
+
+  // "View what you sent" on the account page links to the copy below; it appears once loaded
+  useEffect(() => {
+    if (phase.kind === 'closed' && window.location.hash === '#what-you-sent')
+      document.getElementById('what-you-sent')?.scrollIntoView()
+  }, [phase.kind])
 
   const go = (next: ArtistStep) => {
     setStep(next)
@@ -333,6 +349,32 @@ export const ArtistOnboarding: React.FC<{
         <a className="house-btn mt-10" href="/next/members/view?to=artist">
           Go to your account
         </a>
+
+        <section aria-labelledby="what-you-sent" className="mt-16 border-t border-[#c9952b] pt-8">
+          <h2 className="apply-h2" id="what-you-sent">
+            What you sent
+          </h2>
+          <p className="house-p mt-4">
+            {application.submittedAt
+              ? `Your application as you sent it on ${sentOn(application.submittedAt)}.`
+              : 'Your application as you sent it.'}{' '}
+            It can no longer be changed here. If something needs correcting, write to us and quote{' '}
+            {application.reference}.
+          </p>
+          <div className="mt-10">
+            <ApplicationSummary all={values} />
+          </div>
+          <div className="mt-10 border-t border-[#e3cfa3] pt-6">
+            <h3 className="font-display text-[1.625rem] font-normal text-[var(--primary)]">
+              You confirmed
+            </h3>
+            <ul className="mt-3 grid list-disc gap-y-2 pl-5">
+              {Object.values(ARTIST_DECLARATIONS).map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+          </div>
+        </section>
       </Plain>
     )
   }
