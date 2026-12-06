@@ -82,12 +82,12 @@ export default async function HomePage({ params }: Args) {
           src="/brand/pjk-monogram.png"
           width={432}
         />
+        {/* The founder's line breaks and capitals (1 December 2026), on a phone as on a computer.
+            The space before the break keeps the words apart for screen readers and search engines;
+            the no-break space keeps "it" from standing on a line of its own on a phone. */}
         <h1 className="intro-line mb-7 max-w-[820px] font-display [--intro-delay:0.95s] text-[clamp(2.5rem,5.5vw,4rem)] font-normal leading-[1.08] text-primary">
-          {/* The founder's line breaks and capitals (1 December 2026), on a phone as on a computer */}
-          {/* The space keeps the words apart for screen readers and search engines */}
-          A House for Art and Craft, and{' '}
-          <br />
-          for the names behind it
+          A House for Art and Craft, and <br />
+          for the names behind{'\u00a0'}it
         </h1>
         <p className="intro-line mb-10 max-w-[720px] text-[clamp(1.2rem,1.8vw,1.375rem)] leading-[1.65] [--intro-delay:1.05s]">
           PAT &amp; J.K. Co. was founded in Kathua, Jammu and Kashmir, in India’s far north, to give
