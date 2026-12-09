@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { HOUSE_BLOCK_SLUGS } from '@/blocks/house/config'
 import { bringPagesIntoAdmin, HOUSE_PAGES } from '@/blocks/house/layouts'
+import { docPath } from '@/utilities/docHref'
 
 /*
  * The house's pages as sections the founder edits in the admin (his email of 9 December 2026):
@@ -115,5 +116,38 @@ describe('the house pages in the admin', () => {
         context: { disableRevalidate: true },
       }),
     ).rejects.toThrow()
+  })
+
+  it('opens Phulhaar Gallery’s page under the ventures, and the others at their slug', () => {
+    expect(docPath('pages', 'phulhaar-gallery')).toBe('/ventures/phulhaar-gallery')
+    expect(docPath('pages', 'about')).toBe('/about')
+    expect(docPath('pages', 'home')).toBe('/')
+  })
+
+  it('writes Phulhaar Gallery’s page on its own cream', async () => {
+    await bringPagesIntoAdmin(payload, ['phulhaar-gallery'], undefined, [tenantId])
+    const page = (
+      await payload.find({
+        collection: 'pages',
+        where: {
+          and: [{ tenant: { equals: tenantId } }, { slug: { equals: 'phulhaar-gallery' } }],
+        },
+        depth: 0,
+        overrideAccess: true,
+      })
+    ).docs[0]!
+    expect(page.background).toBe('phulhaar')
+    expect(page.layout?.map((b) => b.blockType)).toEqual([
+      'houseVentureOpening',
+      'houseText',
+      'houseRows',
+      'houseText',
+    ])
+    await payload.delete({
+      collection: 'pages',
+      id: page.id,
+      overrideAccess: true,
+      context: { disableRevalidate: true },
+    })
   })
 })
