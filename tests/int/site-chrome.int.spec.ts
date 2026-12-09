@@ -94,7 +94,11 @@ describe('moving the header and footer into the admin', () => {
   })
 
   it('writes the November header and footer, and a second run changes nothing', async () => {
-    await up({ payload, req: {} } as never)
+    await up({
+      db: (payload.db as unknown as { drizzle: unknown }).drizzle,
+      payload,
+      req: {},
+    } as never)
     const once = await payload.findByID({ collection: 'site-settings', id, depth: 0 })
     const expected = defaultChrome(once)
     expect(once.siteHeader?.links?.map((l) => [l.label, l.page])).toEqual(
@@ -116,7 +120,11 @@ describe('moving the header and footer into the admin', () => {
       overrideAccess: true,
       context: { disableRevalidate: true },
     })
-    await up({ payload, req: {} } as never)
+    await up({
+      db: (payload.db as unknown as { drizzle: unknown }).drizzle,
+      payload,
+      req: {},
+    } as never)
     const twice = await payload.findByID({ collection: 'site-settings', id, depth: 0 })
     expect(twice.siteHeader?.links?.map((l) => l.label)).toEqual(['Only'])
     expect(twice.siteFooter?.columns).toHaveLength(3)

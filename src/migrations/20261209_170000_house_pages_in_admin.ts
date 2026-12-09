@@ -1,6 +1,7 @@
 import type { MigrateDownArgs, MigrateUpArgs } from '@payloadcms/db-postgres'
 
 import { bringPagesIntoAdmin } from '@/blocks/house/layouts'
+import { hasHouse } from '@/utilities/migrationGuards'
 
 /**
  * About, Leadership, Ventures, Phulhaar Gallery, the Journal and Contact were written in the code from 27 November
@@ -10,7 +11,9 @@ import { bringPagesIntoAdmin } from '@/blocks/house/layouts'
  * site changes. The older design stays in each page's version history, and a page he has
  * already changed is left alone.
  */
-export async function up({ payload, req }: MigrateUpArgs): Promise<void> {
+export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
+  // Nothing to write on an empty database (src/utilities/migrationGuards.ts)
+  if (!(await hasHouse(db))) return
   await bringPagesIntoAdmin(
     payload,
     ['about', 'leadership', 'ventures', 'phulhaar-gallery', 'journal', 'contact'],
