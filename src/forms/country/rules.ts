@@ -228,6 +228,22 @@ export const splitPhone = (
   return { country, number: value.slice(match.code.length) }
 }
 
+/**
+ * A phone number moved to a country's dial code: what happens to the number already typed when
+ * the person chooses their country elsewhere in the form (the founder, 9 December 2026). The
+ * number stays as typed; an empty one stays empty, and a country with no code changes nothing.
+ */
+export const phoneInCountry = (
+  phone: string | null | undefined,
+  country: string | null | undefined,
+): string => {
+  const code = dialCode(country)
+  const current = phone?.trim() ?? ''
+  if (!code || !current) return current
+  const number = splitPhone(current)?.number ?? current
+  return `${code} ${number}`
+}
+
 /** The fewest and most digits after the dial code, where a country's numbers have a fixed length */
 const NATIONAL_LENGTH: Record<string, [number, number]> = {
   '+91': [10, 10],

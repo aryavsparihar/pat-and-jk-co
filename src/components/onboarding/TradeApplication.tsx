@@ -5,7 +5,7 @@ import React, { useCallback, useEffect, useState } from 'react'
 import { ApplyAgainButton } from '@/components/account/ApplicationActions'
 import { BotCheckHelp } from '@/components/turnstile/BotCheckHelp'
 import { useVisibleTurnstile } from '@/components/turnstile/useTurnstile'
-import { INDIA } from '@/forms/country/rules'
+import { INDIA, phoneInCountry } from '@/forms/country/rules'
 import { TRADE_ACCURATE, TRADE_NOTICE } from '@/members/applicationNotice'
 import { TRADE_ROLES } from '@/members/forms/schemas'
 import type { Application } from '@/payload-types'
@@ -247,8 +247,10 @@ export const TradeApplication: React.FC<{ formToken: string }> = ({ formToken })
     setValues((v) => ({
       ...v,
       [key]: value,
-      // The region means something else in another country
-      ...(key === 'country' && value !== v.country ? { state: undefined } : {}),
+      // The region means something else in another country, and the phone takes its code
+      ...(key === 'country' && value !== v.country
+        ? { state: undefined, phone: phoneInCountry(v.phone, value) }
+        : {}),
     }))
   }
 
@@ -497,6 +499,7 @@ export const TradeApplication: React.FC<{ formToken: string }> = ({ formToken })
               value={values.organisation}
             />
             <PhoneField
+              country={values.country}
               errors={errors}
               label="Phone"
               name="phone"

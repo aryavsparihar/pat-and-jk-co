@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 
+import { phoneInCountry } from '@/forms/country/rules'
 import { ARTIST_DECLARATIONS } from '@/members/applicationNotice'
 import { ARTIST_STEPS, type ArtistStep } from '@/members/forms/schemas'
 import { stepValues } from '@/members/forms/values'
@@ -179,8 +180,24 @@ export const ArtistOnboarding: React.FC<{
     setTimeout(() => heading.current?.focus(), 50)
   }
 
+  // Set when the home country moves the phone number, on step 1, to its code: step 1 is saved
+  // again with the step the country is on
+  const phoneMoved = useRef(false)
+
   const set = (path: string, value: unknown) => {
-    setValues((all) => ({ ...all, [step]: setAt(all[step] ?? {}, path, value) }))
+    setValues((all) => {
+      const next = { ...all, [step]: setAt(all[step] ?? {}, path, value) }
+      // The phone takes the code of the home country as soon as it is chosen (the founder)
+      if (step === 'address' && path === 'residence.country' && typeof value === 'string') {
+        const phone = all.about?.phone
+        const moved = phoneInCountry(phone, value)
+        if (phone && moved !== phone) {
+          next.about = { ...all.about, phone: moved }
+          phoneMoved.current = true
+        }
+      }
+      return next
+    })
     setSaved(false)
   }
 
@@ -191,6 +208,13 @@ export const ArtistOnboarding: React.FC<{
     const result = await api<{ completedSteps: string[] }>('/next/members/application/step', {
       body: { step, data: values[step] },
     })
+    if (result.ok && phoneMoved.current && step !== 'about') {
+      // The phone on step 1 took the new country's code: save it too
+      const about = await api('/next/members/application/step', {
+        body: { step: 'about', data: values.about },
+      })
+      if (about.ok) phoneMoved.current = false
+    }
     setBusy(false)
     if (result.status === 401) {
       setSignedOut(true)
@@ -454,7 +478,14 @@ export const ArtistOnboarding: React.FC<{
                 </p>
               )}
 
-              {step === 'about' && <AboutStep errors={errors} set={set} values={current} />}
+              {step === 'about' && (
+                <AboutStep
+                  country={values.address?.residence?.country}
+                  errors={errors}
+                  set={set}
+                  values={current}
+                />
+              )}
               {step === 'address' && <AddressStep errors={errors} set={set} values={current} />}
               {step === 'practice' && <PracticeStep errors={errors} set={set} values={current} />}
               {step === 'portfolio' && <PortfolioStep errors={errors} set={set} values={current} />}
