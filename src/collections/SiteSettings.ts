@@ -5,6 +5,7 @@ import { authenticated } from '../access/authenticated'
 import { link } from '../fields/link'
 import { isIndianPin } from '../utilities/address'
 import { revalidateFrontend, revalidateFrontendAfterDelete } from '../hooks/revalidateFrontend'
+import { footerFields, headerFields } from '../site/chromeFields'
 
 const hexColour: TextFieldSingleValidation = (value) =>
   !value || /^#(?:[0-9a-fA-F]{3}){1,2}$/.test(value) ? true : 'Use a hex colour such as #0F2A18'
@@ -167,13 +168,13 @@ export const SiteSettings: CollectionConfig = {
           ],
         },
         {
-          label: 'Navigation',
-          // The header and footer are fixed to the founder's design of November 2026
-          // (src/components/SiteHeader, src/components/SiteFooter), so these settings no longer
-          // change anything. They are hidden, not removed, so no data is lost.
+          label: 'Header',
           description:
-            'The header and footer links are now part of the site’s design and are changed in the code, not here.',
+            'The bar across the top of every page. Changes show on the website as soon as you save.',
           fields: [
+            ...headerFields,
+            // The header and footer of the site before November 2026. Hidden, not removed, so no
+            // data is lost; the site no longer reads them (src/site/chrome.ts replaces them)
             {
               name: 'headerNav',
               label: 'Header links',
@@ -206,7 +207,10 @@ export const SiteSettings: CollectionConfig = {
         },
         {
           label: 'Footer',
+          description:
+            'The green block at the foot of every page, and the ornament just above it. Changes show on the website as soon as you save.',
           fields: [
+            ...footerFields,
             {
               name: 'footerBlurb',
               type: 'textarea',
@@ -230,7 +234,9 @@ export const SiteSettings: CollectionConfig = {
             {
               name: 'copyrightName',
               type: 'text',
-              admin: { description: 'Defaults to the site name.' },
+              // Replaced by the footer's own copyright name, which starts empty: this one named the
+              // proprietor, and the founder asked for the house's name (1 December 2026)
+              admin: { hidden: true },
             },
             {
               name: 'showVisitorCount',
