@@ -54,36 +54,43 @@ describe('the ornament above the footer', () => {
 describe('moving the header and footer into the admin', () => {
   let payload: Payload
   let id: number
-  let saved: Record<string, unknown>
+  let tenantId: number
 
+  // A brand of its own, with settings as production had them before the migration: the tabs empty
   beforeAll(async () => {
     payload = await getPayload({ config })
-    const settings = (await payload.find({ collection: 'site-settings', limit: 1, depth: 0 }))
-      .docs[0]
-    if (!settings) throw new Error('No site settings: run the seed first')
-    id = settings.id
-    saved = { siteHeader: settings.siteHeader, siteFooter: settings.siteFooter }
-    // As production was before the migration: the tabs empty
-    await payload.update({
-      collection: 'site-settings',
-      id,
-      data: {
-        siteHeader: { links: [] },
-        siteFooter: { columns: [], contact: { lines: [] }, bottomLinks: [] },
-      } as never,
-      overrideAccess: true,
-      context: { disableRevalidate: true },
-    })
+    const slug = `chrome-${Math.random().toString(36).slice(2, 10)}`
+    tenantId = (
+      await payload.create({
+        collection: 'tenants',
+        data: { name: 'Chrome test brand', slug } as never,
+        overrideAccess: true,
+      })
+    ).id
+    id = (
+      await payload.create({
+        collection: 'site-settings',
+        data: {
+          siteName: 'Chrome test brand',
+          tenant: tenantId,
+          email: 'hello@chrome.example.test',
+          siteHeader: { links: [] },
+          siteFooter: { columns: [], contact: { lines: [] }, bottomLinks: [] },
+        } as never,
+        overrideAccess: true,
+        context: { disableRevalidate: true },
+      })
+    ).id
   })
 
   afterAll(async () => {
-    await payload.update({
+    await payload.delete({
       collection: 'site-settings',
       id,
-      data: saved as never,
       overrideAccess: true,
       context: { disableRevalidate: true },
     })
+    await payload.delete({ collection: 'tenants', id: tenantId, overrideAccess: true })
   })
 
   it('writes the November header and footer, and a second run changes nothing', async () => {
