@@ -48,11 +48,13 @@ export async function GET(_req: Request, { params }: { params: Promise<{ host: s
     }),
   ])
 
-  const entries = [
+  const all = [
     ...pages.docs.map((d) => ({ loc: docPath('pages', d.slug), lastmod: d.updatedAt })),
     ...posts.docs.map((d) => ({ loc: docPath('posts', d.slug), lastmod: d.updatedAt })),
     ...ventures.docs.map((d) => ({ loc: docPath('ventures', d.slug), lastmod: d.updatedAt })),
   ]
+  // A venture's page built in Pages shares its address with the venture: list it once
+  const entries = all.filter((e, i) => all.findIndex((f) => f.loc === e.loc) === i)
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
