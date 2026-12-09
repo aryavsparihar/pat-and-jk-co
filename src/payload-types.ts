@@ -1310,6 +1310,41 @@ export interface SiteSetting {
      */
     foreground?: string | null;
   };
+  siteHeader?: {
+    /**
+     * The links across the top of every page, in this order; on a phone they are in the Menu. Drag a link by its handle to move it. Your account and Sign in are always there.
+     */
+    links?:
+      | {
+          label: string;
+          page:
+            | '/'
+            | '/about'
+            | '/ventures'
+            | '/ventures/phulhaar-gallery'
+            | '/leadership'
+            | '/journal'
+            | '/collaborate'
+            | '/collaborate#openings'
+            | '/collaborate/artists'
+            | '/collaborate/partners'
+            | '/collaborate/curators'
+            | '/collaborate/signin'
+            | '/account'
+            | '/contact'
+            | '/help'
+            | '/privacy'
+            | '/terms'
+            | 'other';
+          /**
+           * A page on this site starting / (for example /journal/introducing-pat-and-jk-co), or a full link starting https://. Links to other websites open in a new tab.
+           */
+          url?: string | null;
+          id?: string | null;
+        }[]
+      | null;
+    menuEmail?: boolean | null;
+  };
   headerNav?:
     | {
         link: {
@@ -1359,6 +1394,146 @@ export interface SiteSetting {
      */
     url?: string | null;
     label: string;
+  };
+  siteFooter: {
+    /**
+     * The small mark between two gold lines just above the green footer. You can change it, take it away, or show it on some pages only.
+     */
+    ornament: {
+      style: 'wreath' | 'thread' | 'image' | 'none';
+      lines?: boolean | null;
+      /**
+       * Shown 44 pixels wide, as the flowered P is. A picture with a transparent background (PNG or SVG) looks best.
+       */
+      image?: (number | null) | Media;
+      where?: ('every' | 'only' | 'except') | null;
+      pages?:
+        | (
+            | '/'
+            | '/about'
+            | '/ventures'
+            | '/leadership'
+            | '/journal'
+            | '/collaborate'
+            | '/contact'
+            | '/account'
+            | 'other'
+          )[]
+        | null;
+    };
+    /**
+     * Leave empty for the PJK monogram. It sits on dark green, so a light picture with a transparent background works best.
+     */
+    logo?: (number | null) | Media;
+    /**
+     * Leave empty to show no line.
+     */
+    blurb?: string | null;
+    showSocials?: boolean | null;
+    /**
+     * The address itself is set under Contact & social, Registered office.
+     */
+    office?: {
+      show?: boolean | null;
+      heading?: string | null;
+      /**
+       * Leave empty to show no note.
+       */
+      note?: string | null;
+      directions?: boolean | null;
+    };
+    /**
+     * The columns of links in the footer, in this order. Drag a column or a link by its handle to move it.
+     */
+    columns?:
+      | {
+          heading: string;
+          links?:
+            | {
+                label: string;
+                page:
+                  | '/'
+                  | '/about'
+                  | '/ventures'
+                  | '/ventures/phulhaar-gallery'
+                  | '/leadership'
+                  | '/journal'
+                  | '/collaborate'
+                  | '/collaborate#openings'
+                  | '/collaborate/artists'
+                  | '/collaborate/partners'
+                  | '/collaborate/curators'
+                  | '/collaborate/signin'
+                  | '/account'
+                  | '/contact'
+                  | '/help'
+                  | '/privacy'
+                  | '/terms'
+                  | 'other';
+                /**
+                 * A page on this site starting / (for example /journal/introducing-pat-and-jk-co), or a full link starting https://. Links to other websites open in a new tab.
+                 */
+                url?: string | null;
+                id?: string | null;
+              }[]
+            | null;
+          id?: string | null;
+        }[]
+      | null;
+    contact?: {
+      /**
+       * Leave empty, with no lines below, to leave this part out.
+       */
+      heading?: string | null;
+      lines?:
+        | {
+            label: string;
+            /**
+             * An email address, a page on this site starting /, or a full link starting https://.
+             */
+            value: string;
+            /**
+             * Leave empty to show the address itself.
+             */
+            text?: string | null;
+            id?: string | null;
+          }[]
+        | null;
+    };
+    /**
+     * Leave empty for the site name.
+     */
+    copyright?: string | null;
+    bottomLinks?:
+      | {
+          label: string;
+          page:
+            | '/'
+            | '/about'
+            | '/ventures'
+            | '/ventures/phulhaar-gallery'
+            | '/leadership'
+            | '/journal'
+            | '/collaborate'
+            | '/collaborate#openings'
+            | '/collaborate/artists'
+            | '/collaborate/partners'
+            | '/collaborate/curators'
+            | '/collaborate/signin'
+            | '/account'
+            | '/contact'
+            | '/help'
+            | '/privacy'
+            | '/terms'
+            | 'other';
+          /**
+           * A page on this site starting / (for example /journal/introducing-pat-and-jk-co), or a full link starting https://. Links to other websites open in a new tab.
+           */
+          url?: string | null;
+          id?: string | null;
+        }[]
+      | null;
+    backToTop?: boolean | null;
   };
   footerBlurb?: string | null;
   footerNav?:
@@ -1415,9 +1590,6 @@ export interface SiteSetting {
         id?: string | null;
       }[]
     | null;
-  /**
-   * Defaults to the site name.
-   */
   copyrightName?: string | null;
   showVisitorCount?: boolean | null;
   applicationsOpen?: boolean | null;
@@ -3381,6 +3553,19 @@ export interface SiteSettingsSelect<T extends boolean = true> {
         surface?: T;
         foreground?: T;
       };
+  siteHeader?:
+    | T
+    | {
+        links?:
+          | T
+          | {
+              label?: T;
+              page?: T;
+              url?: T;
+              id?: T;
+            };
+        menuEmail?: T;
+      };
   headerNav?:
     | T
     | {
@@ -3404,6 +3589,67 @@ export interface SiteSettingsSelect<T extends boolean = true> {
         reference?: T;
         url?: T;
         label?: T;
+      };
+  siteFooter?:
+    | T
+    | {
+        ornament?:
+          | T
+          | {
+              style?: T;
+              lines?: T;
+              image?: T;
+              where?: T;
+              pages?: T;
+            };
+        logo?: T;
+        blurb?: T;
+        showSocials?: T;
+        office?:
+          | T
+          | {
+              show?: T;
+              heading?: T;
+              note?: T;
+              directions?: T;
+            };
+        columns?:
+          | T
+          | {
+              heading?: T;
+              links?:
+                | T
+                | {
+                    label?: T;
+                    page?: T;
+                    url?: T;
+                    id?: T;
+                  };
+              id?: T;
+            };
+        contact?:
+          | T
+          | {
+              heading?: T;
+              lines?:
+                | T
+                | {
+                    label?: T;
+                    value?: T;
+                    text?: T;
+                    id?: T;
+                  };
+            };
+        copyright?: T;
+        bottomLinks?:
+          | T
+          | {
+              label?: T;
+              page?: T;
+              url?: T;
+              id?: T;
+            };
+        backToTop?: T;
       };
   footerBlurb?: T;
   footerNav?:

@@ -25,6 +25,9 @@ import { AssignTenantFieldTrigger as AssignTenantFieldTrigger_1d0591e3cf4f332c83
 import { BlocksFeatureClient as BlocksFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { FolderTableCell as FolderTableCell_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 import { FolderField as FolderField_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
+import { LinkRowLabel as LinkRowLabel_5675102386ff8ca17df143bdb76eeb77 } from '@/site/ChromeRowLabel'
+import { ColumnRowLabel as ColumnRowLabel_5675102386ff8ca17df143bdb76eeb77 } from '@/site/ChromeRowLabel'
+import { ContactRowLabel as ContactRowLabel_5675102386ff8ca17df143bdb76eeb77 } from '@/site/ChromeRowLabel'
 import { WatchTenantCollection as WatchTenantCollection_1d0591e3cf4f332c83a86da13a0de59a } from '@payloadcms/plugin-multi-tenant/client'
 import { ErasePanel as ErasePanel_c706ea81d3a0d117d980a8c611e44a77 } from '@/components/admin/ErasePanel'
 import { MemberLogPanel as MemberLogPanel_70955d8f24c9da078a3aa536c20a5f99 } from '@/components/admin/MemberLogPanel'
@@ -93,6 +96,9 @@ export const importMap = {
   "@payloadcms/richtext-lexical/client#BlocksFeatureClient": BlocksFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/next/rsc#FolderTableCell": FolderTableCell_f9c02e79a4aed9a3924487c0cd4cafb1,
   "@payloadcms/next/rsc#FolderField": FolderField_f9c02e79a4aed9a3924487c0cd4cafb1,
+  "@/site/ChromeRowLabel#LinkRowLabel": LinkRowLabel_5675102386ff8ca17df143bdb76eeb77,
+  "@/site/ChromeRowLabel#ColumnRowLabel": ColumnRowLabel_5675102386ff8ca17df143bdb76eeb77,
+  "@/site/ChromeRowLabel#ContactRowLabel": ContactRowLabel_5675102386ff8ca17df143bdb76eeb77,
   "@payloadcms/plugin-multi-tenant/client#WatchTenantCollection": WatchTenantCollection_1d0591e3cf4f332c83a86da13a0de59a,
   "@/components/admin/ErasePanel#ErasePanel": ErasePanel_c706ea81d3a0d117d980a8c611e44a77,
   "@/components/admin/MemberLogPanel#MemberLogPanel": MemberLogPanel_70955d8f24c9da078a3aa536c20a5f99,

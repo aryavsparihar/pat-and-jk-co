@@ -57,6 +57,8 @@ import * as migration_20261128_115500_applications_member_unless_curator from '.
 import * as migration_20261128_123032_identity_after_approval from './20261128_123032_identity_after_approval';
 import * as migration_20261128_124235_payouts_abroad from './20261128_124235_payouts_abroad';
 import * as migration_20261202_090000_journal_founder_wording from './20261202_090000_journal_founder_wording';
+import * as migration_20261209_150308_header_footer_in_admin from './20261209_150308_header_footer_in_admin';
+import * as migration_20261209_151000_header_footer_content from './20261209_151000_header_footer_content';
 
 export const migrations = [
   {
@@ -353,5 +355,15 @@ export const migrations = [
     up: migration_20261202_090000_journal_founder_wording.up,
     down: migration_20261202_090000_journal_founder_wording.down,
     name: '20261202_090000_journal_founder_wording',
+  },
+  {
+    up: migration_20261209_150308_header_footer_in_admin.up,
+    down: migration_20261209_150308_header_footer_in_admin.down,
+    name: '20261209_150308_header_footer_in_admin'
+  },
+  {
+    up: migration_20261209_151000_header_footer_content.up,
+    down: migration_20261209_151000_header_footer_content.down,
+    name: '20261209_151000_header_footer_content',
   },
 ];

@@ -7,7 +7,8 @@ import React, { useEffect, useState, useSyncExternalStore } from 'react'
 
 import { AccountControl } from './AccountControl'
 
-export type NavItem = { href: string; label: string }
+/** A header link; `external` when it leaves the site, so it opens in a new tab */
+export type NavItem = { href: string; label: string; external?: boolean }
 
 type Props = {
   contactEmail: string | null
@@ -54,6 +55,7 @@ export const HeaderClient: React.FC<Props> = ({ contactEmail, nav, siteName }) =
   const linkProps = (item: NavItem) => ({
     href: item.href,
     'aria-current': isActive(pathname, item.href) ? ('page' as const) : undefined,
+    ...(item.external ? { rel: 'noopener noreferrer', target: '_blank' } : {}),
   })
 
   return (
@@ -73,8 +75,8 @@ export const HeaderClient: React.FC<Props> = ({ contactEmail, nav, siteName }) =
 
           <nav aria-label="Main" className="hidden xl:block">
             <ul className="flex items-center gap-[1.875rem]">
-              {nav.map((item) => (
-                <li key={item.href}>
+              {nav.map((item, i) => (
+                <li key={`${i}-${item.href}`}>
                   <Link className="header-link" {...linkProps(item)}>
                     {item.label}
                   </Link>
@@ -115,8 +117,8 @@ export const HeaderClient: React.FC<Props> = ({ contactEmail, nav, siteName }) =
       >
         <nav aria-label="Mobile" className="container py-8">
           <ul className="border-t border-border">
-            {nav.map((item) => (
-              <li className="border-b border-border" key={item.href}>
+            {nav.map((item, i) => (
+              <li className="border-b border-border" key={`${i}-${item.href}`}>
                 <Link
                   className="block py-4 font-display text-[2rem] leading-tight text-primary aria-[current=page]:italic"
                   {...linkProps(item)}
