@@ -11,7 +11,9 @@ import configPromise from '@payload-config'
 import { getPayload } from 'payload'
 import { notFound } from 'next/navigation'
 
+import { applyBackground } from '@/blocks/house/schemes'
 import { getTenantContext } from '@/utilities/tenant'
+import { cn } from '@/utilities/ui'
 
 // Rendered per request: the page carries a fresh form token and a per-request script nonce
 export const dynamic = 'force-dynamic'
@@ -34,7 +36,7 @@ export default async function ArtistApplicationPage({
   const socials = phulhaarSocialLinks((await defaultSiteSettings(payload))?.phulhaarSocial)
   // The founder's designs (Apply1 to Apply5, ApplySent), in the house frame of the other pages
   return (
-    <div className="house apply">
+    <div className={cn('house apply', applyBackground(ctx.settings, 'artists'))}>
       <div className="house-wrap">
         {open ? (
           <ArtistOnboarding formToken={createFormToken()} socials={socials} />

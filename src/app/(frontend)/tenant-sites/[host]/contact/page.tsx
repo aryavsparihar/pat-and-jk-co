@@ -29,11 +29,5 @@ export default async function ContactPage({ params, searchParams }: Args) {
 
 export async function generateMetadata({ params }: Args): Promise<Metadata> {
   const { host } = await params
-  return housePageMetadata(
-    host,
-    'contact',
-    '/contact',
-    'Contact',
-    'Write to PAT & J.K. Co. about the house, Phulhaar Gallery, or anything else. Every message is read and answered by a person.',
-  )
+  return housePageMetadata(host, 'contact')
 }

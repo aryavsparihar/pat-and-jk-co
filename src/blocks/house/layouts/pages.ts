@@ -286,3 +286,142 @@ export const phulhaarLayout = (): Page['layout'] =>
       ...plain,
     },
   ] as unknown as Page['layout']
+
+/** Work with us, still at /collaborate, which the agreements cite (his brief, section 7) */
+export const collaborateLayout = (): Page['layout'] =>
+  [
+    title(
+      'Work with us',
+      'Work with us',
+      'There are three ways to begin: as an artist whose work belongs in Phulhaar Gallery, as a designer, architect or art adviser placing art for clients, or as a curator who would like to shape a collection with us.',
+    ),
+    {
+      blockType: 'houseCards',
+      label: 'Apply',
+      heading: 'Three ways to begin',
+      look: 'centred',
+      cards: [
+        {
+          brandMarks: ['wreath'],
+          title: 'Artists',
+          text: 'Show and sell your work through Phulhaar Gallery. Applications are free and open all year. Your share of each sale is set out in the agreement, before you sign.',
+          note: 'Free · About fifteen minutes',
+          links: [to('Apply as an artist →', '/collaborate/artists')],
+          scheme: 'cream',
+        },
+        {
+          brandMarks: ['pjk'],
+          title: 'Trade partners',
+          text: 'For interior designers, architects, art advisers, dealers and hospitality specifiers who buy or specify art for their clients. Works bought through a registered trade account carry 10% trade pricing, and the account brings designer catalogues. When a project needs a curator’s eye, we offer that too, quoted separately.',
+          note: 'Free · About five minutes',
+          links: [
+            to('Apply for a trade account →', '/collaborate/partners'),
+            at('What the account brings', '#trade', 'plain'),
+          ],
+          scheme: 'linen',
+        },
+        {
+          brandMarks: ['phulhaar', 'pjk'],
+          title: 'Guest curators',
+          text: 'Shape a collection for Phulhaar Gallery, or help choose art for a private collection, an event or a film, stage or photography set. One project at a time, agreed in writing and paid per project.',
+          note: 'Free · About ten minutes · No account needed',
+          links: [to('Apply as a guest curator →', '/collaborate/curators')],
+          scheme: 'linen',
+        },
+      ],
+      after: richText(
+        paragraph({
+          text: 'Already applied as an artist or trade partner? Sign in to see where your application has got to.',
+          href: '/collaborate/signin',
+        }),
+        paragraph('Guest curators hear from us by email, quoting their CA number.'),
+      ),
+      ...plain,
+    },
+    {
+      blockType: 'houseRows',
+      label: 'For the trade',
+      heading: 'For designers, architects and art advisers',
+      intro:
+        'A trade account is for professionals who buy or specify art for their clients’ homes, offices and hotels. This is what it brings, and the little we ask in return.',
+      numbering: 'roman',
+      rows: [
+        {
+          title: 'Trade pricing',
+          text: 'Original works bought through your registered trade account carry 10% off the listed price. Shipping, crating and taxes are charged in full, and trade pricing is not combined with other offers.',
+        },
+        {
+          title: 'Material for your clients',
+          text: 'Catalogues and tear sheets to show your clients. Where a project calls for more, our curators can advise on what will suit it and where each work should hang, as a separate service quoted before we begin.',
+        },
+        {
+          title: 'Your client stays yours',
+          text: 'You bill your client in your own way. We ask only that no work is advertised publicly for less than its price on Phulhaar.',
+        },
+        {
+          title: 'Credit where the work is shown',
+          text: 'Photograph finished projects for your portfolio and the press, crediting the work as “Artwork courtesy of Phulhaar Gallery”. Each work reaches your client with its signed certificate and reference number intact.',
+        },
+      ],
+      links: [to('Apply for a trade account →', '/collaborate/partners')],
+      after: richText(
+        paragraph(
+          'Buying for your own home? ',
+          { text: 'Phulhaar Gallery', href: '/ventures/phulhaar-gallery' },
+          ' will help.',
+        ),
+      ),
+      anchor: 'trade',
+      ...plain,
+    },
+    {
+      blockType: 'houseRows',
+      label: 'How it works',
+      heading: 'Four steps, at your own pace',
+      intro:
+        'For artists and trade partners. Guest curators send one short form, and we take it from there by email.',
+      introInk: 'muted',
+      numbering: 'roman',
+      rows: [
+        {
+          title: 'Apply',
+          text: 'Tell us about yourself and your work online. Your application saves as you go, so you can stop and come back to it.',
+        },
+        {
+          title: 'Review',
+          text: 'We read every application ourselves. If it is a good fit, we will be in touch to talk it through, or to ask a question or two.',
+        },
+        {
+          title: 'Agreement',
+          text: 'If we go ahead, we first confirm who you are, with your PAN or passport and a photo of you (artists also add a second ID showing their address). Then we send our agreement to read and sign online. Nothing is final until we have both signed.',
+        },
+        { title: 'Welcome', text: 'You receive your own member ID and account, and we begin.' },
+      ],
+      ...plain,
+    },
+    {
+      blockType: 'houseOpenings',
+      label: 'Openings',
+      heading: 'Current openings',
+      openings: [
+        {
+          kind: 'Collaboration',
+          terms: 'Project-based, remote',
+          title: 'Design and technology collaborators',
+          text: 'We are building the websites and systems that every venture under PAT & J.K. Co. will share. Designers and engineers who care about detail are welcome to write to us.',
+          links: [at('Express interest', '/contact?about=working-for-pjk')],
+        },
+      ],
+      none: 'There are no openings just now. Write to us if you would like to hear when there are.',
+      anchor: 'openings',
+      ...plain,
+    },
+    {
+      blockType: 'houseText',
+      label: 'Elsewhere',
+      heading: 'Not sure where you fit?',
+      body: paragraphs('Write to us, and we will point you in the right direction.'),
+      links: [to('Contact us', '/contact')],
+      ...plain,
+    },
+  ] as unknown as Page['layout']

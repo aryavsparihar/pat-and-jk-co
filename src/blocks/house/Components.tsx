@@ -443,7 +443,9 @@ export const HouseTextBlock: React.FC<TextProps> = (props) => {
 type RowsProps = Common & {
   heading?: string | null
   intro?: string | null
+  introInk?: string | null
   numbering?: string | null
+  after?: unknown
   rows?: Row[] | null
   links?: Action[] | null
   panel?: {
@@ -499,7 +501,11 @@ export const HouseRowsBlock: React.FC<RowsProps> = (props) =>
       {props.heading && (
         <h2 className={cn('house-h2', props.intro && 'mb-3')}>{keepName(props.heading)}</h2>
       )}
-      {props.intro && <p className="house-p mb-7">{props.intro}</p>}
+      {props.intro && (
+        <p className={cn('house-p mb-7', props.introInk === 'muted' && 'text-[var(--muted-ink)]')}>
+          {props.intro}
+        </p>
+      )}
       <ol className="border-t border-[#9aa79e]">
         {props.rows?.map((row, i) => (
           <li className="house-row" key={row.id ?? i}>
@@ -513,7 +519,21 @@ export const HouseRowsBlock: React.FC<RowsProps> = (props) =>
           </li>
         ))}
       </ol>
-      <Actions className="mt-8" links={props.links} />
+      {hasText(props.after) ? (
+        // A short note sits on the links' line, as Buying for your own home? beside the trade link
+        <div className="mt-8 flex flex-wrap items-center gap-x-8 gap-y-3.5">
+          {props.links?.map((link, i) => (
+            <ActionLink key={link.id ?? i} link={link} />
+          ))}
+          <HouseRichText
+            className="text-base text-[var(--muted-ink)]"
+            data={props.after}
+            paragraphClass="m-0"
+          />
+        </div>
+      ) : (
+        <Actions className="mt-8" links={props.links} />
+      )}
       <Panel panel={props.panel} />
     </Band>
   )
@@ -796,7 +816,7 @@ export const HouseCardsBlock: React.FC<CardsProps> = (props) => {
         <HouseRichText
           className="mt-7"
           data={props.after}
-          paragraphClass="mb-2.5 text-lg last:text-base last:text-[var(--muted-ink)]"
+          paragraphClass="mb-2.5 text-lg last:mb-0 last:text-base last:text-[var(--muted-ink)]"
         />
       )}
     </Band>

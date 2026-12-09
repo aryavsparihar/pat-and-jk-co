@@ -1,6 +1,7 @@
 import type { MigrateDownArgs, MigrateUpArgs } from '@payloadcms/db-postgres'
 
 import { defaultChrome } from '@/site/chrome'
+import { hasSiteSettings } from '@/utilities/migrationGuards'
 
 /**
  * The founder edits the header and footer himself from 9 December 2026 (Site settings, Header and
@@ -18,7 +19,9 @@ import { defaultChrome } from '@/site/chrome'
  * them, so running it again changes nothing. It comes after the migration that adds the fields,
  * and works through Payload's API, as the Journal migration of 2 December does.
  */
-export async function up({ payload, req }: MigrateUpArgs): Promise<void> {
+export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
+  // Nothing to write on an empty database (src/utilities/migrationGuards.ts)
+  if (!(await hasSiteSettings(db))) return
   const { docs } = await payload.find({
     collection: 'site-settings',
     limit: 100,

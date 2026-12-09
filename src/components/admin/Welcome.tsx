@@ -6,7 +6,7 @@ const links = [
   {
     href: '/admin/collections/pages',
     title: 'Pages',
-    text: 'Edit any page. Add, remove or reorder its blocks.',
+    text: 'Every page, built from sections. Add, edit, move and remove them.',
   },
   {
     href: '/admin/collections/posts',
@@ -14,19 +14,14 @@ const links = [
     text: 'Write news, announcements and stories.',
   },
   {
-    href: '/admin/collections/ventures',
-    title: 'Ventures',
-    text: 'The ventures under PJK and their status.',
-  },
-  {
-    href: '/admin/collections/form-submissions',
-    title: 'Enquiries',
-    text: 'Messages sent through the contact and collaborate forms.',
+    href: '/admin/collections/enquiries',
+    title: 'Contact messages',
+    text: 'Messages sent from the contact page.',
   },
   {
     href: '/admin/collections/site-settings',
     title: 'Site settings',
-    text: 'Logo, colours, navigation, footer and contact details.',
+    text: 'The header, the footer and its ornament, applications, and contact details.',
   },
   {
     href: '/admin/collections/media',
@@ -34,14 +29,9 @@ const links = [
     text: 'Upload photographs, logos and documents.',
   },
   {
-    href: '/admin/collections/people',
-    title: 'People',
-    text: 'Names, roles, portraits and captions on the leadership page.',
-  },
-  {
     href: '/admin/guide',
     title: 'How to use this panel',
-    text: 'A short guide: editing pages, publishing, photographs, enquiries.',
+    text: 'A short guide: sections, text and colours, the header and footer, publishing.',
   },
 ]
 

@@ -6,7 +6,9 @@ import { ApplicationsClosed } from '@/components/onboarding/ApplicationsClosed'
 import { TradeApplication } from '@/components/onboarding/TradeApplication'
 import { createFormToken } from '@/members/formToken'
 import { applicationsOpenness } from '@/members/openness'
+import { applyBackground } from '@/blocks/house/schemes'
 import { getTenantContext } from '@/utilities/tenant'
+import { cn } from '@/utilities/ui'
 import configPromise from '@payload-config'
 import { getPayload } from 'payload'
 
@@ -31,7 +33,7 @@ export default async function TradeApplicationPage({
   const { open, note } = await applicationsOpenness(payload)
   // The founder's ApplyPartner design, in the house frame of the other pages
   return (
-    <div className="house apply">
+    <div className={cn('house apply', applyBackground(ctx.settings, 'partners'))}>
       <div className="house-wrap">
         {open ? (
           <TradeApplication formToken={createFormToken()} />

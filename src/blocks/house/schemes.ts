@@ -26,3 +26,26 @@ export const PAGE_BACKGROUNDS = [
   { label: 'White', value: 'white' },
   { label: 'House green, with light text', value: 'green' },
 ] as const
+
+/**
+ * The backgrounds an application page can have: the light ones only, so the form's fields, labels
+ * and buttons stay as readable as they were designed
+ */
+export const APPLY_BACKGROUNDS = PAGE_BACKGROUNDS.filter((b) => b.value !== 'green')
+
+type ApplySettings = {
+  applyBackgrounds?: {
+    artists?: string | null
+    partners?: string | null
+    curators?: string | null
+  } | null
+} | null
+
+/** The class that paints an application page, as chosen in Site settings */
+export const applyBackground = (
+  settings: ApplySettings | undefined,
+  form: 'artists' | 'partners' | 'curators',
+): string | undefined => {
+  const chosen = settings?.applyBackgrounds?.[form]
+  return APPLY_BACKGROUNDS.some((b) => b.value === chosen) ? schemeClass(chosen) : undefined
+}

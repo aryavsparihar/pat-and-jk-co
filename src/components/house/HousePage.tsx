@@ -8,6 +8,8 @@ import { schemeClass } from '@/blocks/house/schemes'
 import { RenderBlocks } from '@/blocks/RenderBlocks'
 import { LivePreviewListener } from '@/components/LivePreviewListener'
 import type { Page, SiteSetting } from '@/payload-types'
+import { HOUSE_PAGES } from '@/blocks/house/layouts'
+import { docPath } from '@/utilities/docHref'
 import { generateMeta } from '@/utilities/meta'
 import { getPageBySlug } from '@/utilities/queries'
 import { getTenantContext } from '@/utilities/tenant'
@@ -54,13 +56,10 @@ export async function HousePage({
 }
 
 /** The page's title and description: from its SEO tab in the admin, or as designed */
-export async function housePageMetadata(
-  host: string,
-  slug: string,
-  path: string,
-  title: string,
-  description: string,
-): Promise<Metadata> {
+export async function housePageMetadata(host: string, slug: string): Promise<Metadata> {
+  const designed = HOUSE_PAGES[slug]!
+  const path = docPath('pages', slug)
+  const title = designed.browserTitle ?? designed.title
   const ctx = await getTenantContext(host)
   const page = ctx ? await getPageBySlug(ctx.tenant.id, slug, false) : null
   return generateMeta({
@@ -69,7 +68,7 @@ export async function housePageMetadata(
       title: page?.meta?.title || title,
       meta: {
         title: path === '/' ? page?.meta?.title || title : page?.meta?.title || undefined,
-        description: page?.meta?.description || description,
+        description: page?.meta?.description || designed.description,
         image: page?.meta?.image,
       },
     },

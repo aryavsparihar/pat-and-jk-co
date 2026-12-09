@@ -277,6 +277,17 @@ export const HouseRows = block(
     heading(),
     { name: 'intro', label: 'Paragraph under the heading', type: 'textarea' },
     {
+      name: 'introInk',
+      label: 'Colour of the paragraph',
+      type: 'select',
+      defaultValue: 'ink',
+      options: [
+        { label: 'The text’s own', value: 'ink' },
+        { label: 'Muted, for a note', value: 'muted' },
+      ],
+      admin: { condition: (_, s) => Boolean(s?.intro) },
+    },
+    {
       name: 'numbering',
       type: 'select',
       defaultValue: 'roman',
@@ -303,7 +314,7 @@ export const HouseRows = block(
       ],
     },
     links(),
-    body('after', 'Text under the links'),
+    body('after', 'Text beside the links'),
     {
       name: 'panel',
       label: 'Panel under the list',

@@ -23,11 +23,5 @@ export default async function PhulhaarPage({ params }: Args) {
 
 export async function generateMetadata({ params }: Args): Promise<Metadata> {
   const { host } = await params
-  return housePageMetadata(
-    host,
-    'phulhaar-gallery',
-    '/ventures/phulhaar-gallery',
-    'Phulhaar Gallery by PJK',
-    'Phulhaar is a gallery for fine art and craft, and the first venture of PAT & J.K. Co. Opening in early 2027 at phulhaar.com.',
-  )
+  return housePageMetadata(host, 'phulhaar-gallery')
 }
