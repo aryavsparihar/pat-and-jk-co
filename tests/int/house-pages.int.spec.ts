@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { HOUSE_BLOCK_SLUGS } from '@/blocks/house/config'
 import { bringPagesIntoAdmin, HOUSE_PAGES } from '@/blocks/house/layouts'
+import { applyBackground } from '@/blocks/house/schemes'
 import { docPath } from '@/utilities/docHref'
 
 /*
@@ -149,5 +150,14 @@ describe('the house pages in the admin', () => {
       overrideAccess: true,
       context: { disableRevalidate: true },
     })
+  })
+
+  it('paints an application page only in a light colour', () => {
+    const settings = (form: string, value: string) => ({ applyBackgrounds: { [form]: value } })
+    expect(applyBackground(settings('curators', 'phulhaar'), 'curators')).toBe('scheme-phulhaar')
+    expect(applyBackground(settings('artists', 'page'), 'artists')).toBeUndefined()
+    // The house green would leave the form's dark labels unreadable
+    expect(applyBackground(settings('partners', 'green'), 'partners')).toBeUndefined()
+    expect(applyBackground(null, 'artists')).toBeUndefined()
   })
 })
