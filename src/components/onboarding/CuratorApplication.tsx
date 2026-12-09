@@ -21,7 +21,7 @@ import {
   PROJECTS_MAX,
   PROJECTS_MIN,
 } from '@/curators/rules'
-import { INDIA } from '@/forms/country/rules'
+import { INDIA, phoneInCountry } from '@/forms/country/rules'
 import { TURNSTILE_FIELD } from '@/security/turnstile'
 import { HONEYPOT_FIELD } from '@/utilities/honeypot'
 
@@ -159,7 +159,15 @@ export const CuratorApplication: React.FC<{ formToken: string }> = ({ formToken 
   const [refused, setRefused] = useState(false)
   const bot = useVisibleTurnstile('curator')
 
-  const set = (key: string) => (value: string) => setValues((v) => ({ ...v, [key]: value }))
+  const set = (key: string) => (value: string) =>
+    setValues((v) => ({
+      ...v,
+      [key]: value,
+      // The phone takes the code of the country chosen
+      ...(key === 'country' && value !== v.country
+        ? { phone: phoneInCountry(v.phone, value) }
+        : {}),
+    }))
   const tick = (key: keyof typeof ticks) => (value: boolean) =>
     setTicks((t) => ({ ...t, [key]: value }))
   const setProject = (index: number, key: keyof Project) => (value: string) =>
@@ -339,6 +347,7 @@ export const CuratorApplication: React.FC<{ formToken: string }> = ({ formToken 
               />
             </div>
             <PhoneField
+              country={values.country}
               errors={errors}
               label="Phone"
               name="phone"
@@ -419,9 +428,7 @@ export const CuratorApplication: React.FC<{ formToken: string }> = ({ formToken 
           <div className="grid gap-y-11">
             <fieldset className="grid gap-y-4">
               <legend className="label mb-1">Portfolio</legend>
-              <p className="muted text-base">
-                A link to your portfolio, or a PDF of up to 20 MB.
-              </p>
+              <p className="muted text-base">A link to your portfolio, or a PDF of up to 20 MB.</p>
               <TextField
                 autoComplete="url"
                 errors={errors}
