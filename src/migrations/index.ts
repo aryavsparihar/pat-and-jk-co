@@ -64,6 +64,7 @@ import * as migration_20261209_160000_home_in_admin from './20261209_160000_home
 import * as migration_20261209_162351_venture_sections from './20261209_162351_venture_sections';
 import * as migration_20261209_163148_work_with_us_options from './20261209_163148_work_with_us_options';
 import * as migration_20261209_180000_work_with_us_in_admin from './20261209_180000_work_with_us_in_admin';
+import * as migration_20261209_190000_house_pages_seo from './20261209_190000_house_pages_seo';
 import * as migration_20261209_170000_house_pages_in_admin from './20261209_170000_house_pages_in_admin';
 
 export const migrations = [
@@ -401,5 +402,10 @@ export const migrations = [
     up: migration_20261209_180000_work_with_us_in_admin.up,
     down: migration_20261209_180000_work_with_us_in_admin.down,
     name: '20261209_180000_work_with_us_in_admin',
+  },
+  {
+    up: migration_20261209_190000_house_pages_seo.up,
+    down: migration_20261209_190000_house_pages_seo.down,
+    name: '20261209_190000_house_pages_seo',
   },
 ];
