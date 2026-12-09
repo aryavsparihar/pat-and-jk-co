@@ -46,6 +46,7 @@ const blockComponents: {
   ctaBand: CtaBandBlock,
   houseOpening: House.HouseOpeningBlock,
   houseTitle: House.HouseTitleBlock,
+  houseVentureOpening: House.HouseVentureOpeningBlock,
   houseText: House.HouseTextBlock,
   houseRows: House.HouseRowsBlock,
   houseFeature: House.HouseFeatureBlock,

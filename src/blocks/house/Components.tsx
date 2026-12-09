@@ -1,6 +1,7 @@
 import React, { Fragment } from 'react'
 
 import type { BlockContext } from '@/blocks/types'
+import { phulhaarSocialLinks, SOCIAL_ICON_BODY } from '@/brands/socialIcons'
 import { ContactForm } from '@/components/contact/ContactForm'
 import { FounderCredit } from '@/components/house/FounderCredit'
 import { FounderSignature } from '@/components/house/FounderSignature'
@@ -124,10 +125,12 @@ const Actions: React.FC<{ links?: Action[] | null; className?: string }> = ({
 const Band: React.FC<{
   common: Common
   hero?: boolean
+  /** The section sets its own margins in className */
+  bare?: boolean
   className?: string
   contentClassName?: string
   children: React.ReactNode
-}> = ({ common, hero, className, contentClassName, children }) => (
+}> = ({ common, hero, bare, className, contentClassName, children }) => (
   <>
     {common.thread && !common.ctx.isFirst && (
       <div className="house-wrap">
@@ -137,7 +140,8 @@ const Band: React.FC<{
     <div className={schemeClass(common.scheme)}>
       <div className="house-wrap">
         <HouseSection
-          className={cn(common.ctx.isLast && LAST, className)}
+          bare={bare}
+          className={cn(common.ctx.isLast && !bare && LAST, className)}
           contentClassName={contentClassName}
           hero={hero}
           id={common.anchor || undefined}
@@ -247,6 +251,75 @@ export const HouseTitleBlock: React.FC<
   </Band>
 )
 
+// A venture's opening
+
+type VentureOpeningProps = Common & {
+  breadcrumb?: boolean | null
+  heading: string
+  shortName?: string | null
+  subtitle?: string | null
+  brandMark?: string | null
+  logo?: unknown
+  small?: string | null
+  text?: unknown
+  note?: unknown
+}
+
+export const HouseVentureOpeningBlock: React.FC<VentureOpeningProps> = (props) => {
+  const pic = media(props.logo)
+  const mark = BRAND_MARKS.find((m) => m.value === props.brandMark)
+  const logo = pic
+    ? { src: pic.url!, alt: pic.alt ?? '', width: pic.width ?? 320, height: pic.height ?? 240 }
+    : mark
+  return (
+    <div className={schemeClass(props.scheme)} id={props.anchor || undefined}>
+      <div className="house-wrap">
+        {props.breadcrumb && (
+          <nav aria-label="Breadcrumb" className="house-small pt-9 text-[13px]">
+            <Link className="tap !text-[var(--muted-ink)]" href="/ventures">
+              Ventures
+            </Link>
+            <span aria-hidden className="mx-2">
+              ›
+            </span>
+            <span aria-current="page">{props.shortName || props.heading}</span>
+          </nav>
+        )}
+        <section className="flex flex-col items-center pb-[clamp(3.5rem,7vw,5.5rem)] pt-12 text-center">
+          <h1 className="mb-4 font-[family-name:var(--font-marcellus)] text-[clamp(2.75rem,6.5vw,4.75rem)] font-normal leading-[1.05] text-primary">
+            {keepName(props.heading)}
+          </h1>
+          {props.subtitle && (
+            <p className="mb-14 font-display text-[1.75rem] italic">{props.subtitle}</p>
+          )}
+          {logo && (
+            <div className="mb-14 max-w-full border border-[#e3d8c2] px-[clamp(1.5rem,4vw,3rem)] py-9">
+              {/* eslint-disable-next-line @next/next/no-img-element -- a transparent logo as given */}
+              <img
+                alt={logo.alt}
+                className="block h-auto w-[320px] max-w-full"
+                height={logo.height}
+                src={logo.src}
+                width={logo.width}
+              />
+            </div>
+          )}
+          {props.small && <p className="house-small mb-3.5 text-[15px]">{props.small}</p>}
+          {/* The paragraph is in italic, so a word put in italic stands upright */}
+          <HouseRichText
+            data={props.text}
+            paragraphClass="mb-7 max-w-[600px] font-display text-[clamp(1.4rem,2.4vw,1.75rem)] italic leading-[1.45] [&_em]:not-italic"
+          />
+          <HouseRichText
+            data={props.note}
+            paragraphClass="house-note m-0 font-display text-2xl italic [&_em]:not-italic"
+          />
+        </section>
+      </div>
+    </div>
+  )
+}
+
 // Text
 
 type TextProps = Common & {
@@ -256,18 +329,92 @@ type TextProps = Common & {
   picture?: unknown
   pictureSide?: string | null
   links?: Action[] | null
+  leadSize?: string | null
+  facts?: { id?: string | null; title: string; value: string }[] | null
+  socials?: string | null
+}
+
+const LARGE_LEAD =
+  'mb-7 max-w-[680px] font-display text-[clamp(1.4rem,2.4vw,1.75rem)] leading-[1.45] text-primary'
+
+/** The accounts a section can link to, in the order the founder gave them */
+const SOCIALS: Record<string, readonly string[]> = {
+  phulhaar: ['instagram', 'pinterest', 'facebook', 'x'],
+}
+
+const Socials: React.FC<{ which?: string | null; ctx: BlockContext }> = ({ which, ctx }) => {
+  const order = which ? SOCIALS[which] : undefined
+  if (!order) return null
+  const all = phulhaarSocialLinks(ctx.settings?.phulhaarSocial)
+  const socials = order.flatMap((p) => all.filter((s) => s.platform === p))
+  if (!socials.length) return null
+  return (
+    <div className="mt-9 flex flex-wrap items-center gap-3.5">
+      <span className="house-small mr-1.5 tracking-[0.16em]">Follow Phulhaar</span>
+      {socials.map((social) => (
+        <a
+          aria-label={`Phulhaar Gallery on ${social.label} (opens in a new tab)`}
+          className="flex size-11 items-center justify-center rounded-full border border-[#e3cfa3] transition-colors hover:border-[#c9952b]"
+          href={social.url}
+          key={social.platform}
+          rel="noopener noreferrer"
+          target="_blank"
+        >
+          <svg
+            aria-hidden
+            className="size-5"
+            dangerouslySetInnerHTML={{ __html: SOCIAL_ICON_BODY[social.platform] }}
+            fill="none"
+            stroke="currentColor"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={1.5}
+            viewBox="0 0 24 24"
+          />
+        </a>
+      ))}
+    </div>
+  )
 }
 
 export const HouseTextBlock: React.FC<TextProps> = (props) => {
   const pic = media(props.picture)
+  const facts = props.facts?.filter((f) => f.title && f.value) ?? []
   const words = (
     <>
-      {props.heading && <h2 className="house-h2">{keepName(props.heading)}</h2>}
-      {props.lead && <p className="house-lead">{props.lead}</p>}
+      {props.heading && (
+        <h2 className={cn('house-h2', props.socials === 'phulhaar' && 'max-w-[700px]')}>
+          {keepName(props.heading)}
+        </h2>
+      )}
+      {props.lead && (
+        <p className={props.leadSize === 'large' ? LARGE_LEAD : 'house-lead'}>{props.lead}</p>
+      )}
       <HouseRichText data={props.body} />
-      <Actions links={props.links} />
+      {/* Above the social accounts the links sit closer, as on Phulhaar's page */}
+      <Actions
+        className={props.socials && props.socials !== 'none' ? 'mt-0 gap-x-7' : undefined}
+        links={props.links}
+      />
+      <Socials ctx={props.ctx} which={props.socials} />
     </>
   )
+  if (facts.length)
+    return (
+      <Band common={props} contentClassName="flex flex-wrap gap-12">
+        <div className="min-w-0 flex-[999_1_480px]">{words}</div>
+        <aside aria-label="Facts" className="flex-[1_1_240px] border-t border-[#9aa79e]">
+          <dl>
+            {facts.map((fact, i) => (
+              <div className="border-b border-[#e3d8c2] py-[18px]" key={fact.id ?? i}>
+                <dt className="house-small mb-1.5 text-xs tracking-[0.16em]">{fact.title}</dt>
+                <dd className="m-0 text-lg">{fact.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </aside>
+      </Band>
+    )
   if (!pic) return <Band common={props}>{words}</Band>
   return (
     <Band
@@ -299,30 +446,77 @@ type RowsProps = Common & {
   numbering?: string | null
   rows?: Row[] | null
   links?: Action[] | null
+  panel?: {
+    show?: boolean | null
+    label?: string | null
+    heading?: string | null
+    text?: string | null
+    links?: Action[] | null
+  } | null
 }
 
-export const HouseRowsBlock: React.FC<RowsProps> = (props) => (
-  <Band common={props}>
-    {props.heading && (
-      <h2 className={cn('house-h2', props.intro && 'mb-3')}>{keepName(props.heading)}</h2>
-    )}
-    {props.intro && <p className="house-p mb-7">{props.intro}</p>}
-    <ol className="border-t border-[#9aa79e]">
+const Panel: React.FC<{ panel: RowsProps['panel'] }> = ({ panel }) => {
+  if (!panel?.show) return null
+  const link = panel.links?.[0]
+  return (
+    <div className="mt-3 border border-[#e3cfa3] border-t-2 border-t-[#c9952b] bg-[#fdf8ee] p-[clamp(1.5rem,4vw,2.5rem)]">
+      {panel.label && (
+        <p className="house-small mb-3 tracking-[0.16em] !text-[#8a6516]">{panel.label}</p>
+      )}
+      {panel.heading && (
+        <h2 className="mb-4 font-[family-name:var(--font-marcellus)] text-[clamp(1.75rem,3vw,2.25rem)] font-normal text-primary">
+          {keepName(panel.heading)}
+        </h2>
+      )}
+      {panel.text && <p className="house-p">{panel.text}</p>}
+      {panel.links?.length === 1 && link ? (
+        <ActionLink link={link} />
+      ) : (
+        <Actions links={panel.links} />
+      )}
+    </div>
+  )
+}
+
+export const HouseRowsBlock: React.FC<RowsProps> = (props) =>
+  props.numbering === 'headings' ? (
+    <Band common={props} contentClassName="flex flex-col gap-9">
+      {props.heading && <h2 className="house-h2 mb-0">{keepName(props.heading)}</h2>}
+      {props.intro && <p className="house-p m-0">{props.intro}</p>}
       {props.rows?.map((row, i) => (
-        <li className="house-row" key={row.id ?? i}>
-          {props.numbering !== 'none' && (
-            <span aria-hidden className="house-num">
-              {props.numbering === 'numbers' ? i + 1 : roman(i + 1)}
-            </span>
-          )}
-          <h3 className="house-rt m-0 font-normal">{row.title}</h3>
-          {row.text && <p className="house-rb">{row.text}</p>}
-        </li>
+        <div key={row.id ?? i}>
+          <h3 className="mb-2 font-display text-[1.6875rem] font-medium text-primary">
+            {row.title}
+          </h3>
+          {row.text && <p className="house-p m-0">{row.text}</p>}
+        </div>
       ))}
-    </ol>
-    <Actions className="mt-8" links={props.links} />
-  </Band>
-)
+      <Panel panel={props.panel} />
+      <Actions className="mt-0" links={props.links} />
+    </Band>
+  ) : (
+    <Band common={props}>
+      {props.heading && (
+        <h2 className={cn('house-h2', props.intro && 'mb-3')}>{keepName(props.heading)}</h2>
+      )}
+      {props.intro && <p className="house-p mb-7">{props.intro}</p>}
+      <ol className="border-t border-[#9aa79e]">
+        {props.rows?.map((row, i) => (
+          <li className="house-row" key={row.id ?? i}>
+            {props.numbering !== 'none' && (
+              <span aria-hidden className="house-num">
+                {props.numbering === 'numbers' ? i + 1 : roman(i + 1)}
+              </span>
+            )}
+            <h3 className="house-rt m-0 font-normal">{row.title}</h3>
+            {row.text && <p className="house-rb">{row.text}</p>}
+          </li>
+        ))}
+      </ol>
+      <Actions className="mt-8" links={props.links} />
+      <Panel panel={props.panel} />
+    </Band>
+  )
 
 // Feature with picture
 
@@ -624,8 +818,14 @@ export const HouseJournalBlock = async (props: JournalProps) => {
   const posts = await getPosts(props.ctx.tenantId, { limit: all ? 200 : (props.count ?? 1) })
   if (!all && !posts.length) return null
   return (
+    // The whole Journal sits in a ruled section of its own, as on the Journal page
     <Band
-      className={all ? 'border-t border-[var(--rule)]' : undefined}
+      bare={all}
+      className={
+        all
+          ? 'border-t border-[var(--rule)] pb-[clamp(4rem,9vw,7.5rem)] pt-[clamp(3rem,6vw,4.5rem)]'
+          : undefined
+      }
       common={{ ...props, thread: all ? false : props.thread }}
     >
       {props.heading && <h2 className="house-h2">{props.heading}</h2>}

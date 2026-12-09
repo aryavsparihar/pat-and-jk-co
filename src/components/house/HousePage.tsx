@@ -4,12 +4,14 @@ import { draftMode } from 'next/headers'
 import { notFound } from 'next/navigation'
 import React from 'react'
 
+import { schemeClass } from '@/blocks/house/schemes'
 import { RenderBlocks } from '@/blocks/RenderBlocks'
 import { LivePreviewListener } from '@/components/LivePreviewListener'
 import type { Page, SiteSetting } from '@/payload-types'
 import { generateMeta } from '@/utilities/meta'
 import { getPageBySlug } from '@/utilities/queries'
 import { getTenantContext } from '@/utilities/tenant'
+import { cn } from '@/utilities/ui'
 
 export type HouseLayout = (settings: SiteSetting | null) => Page['layout']
 
@@ -23,11 +25,14 @@ export async function HousePage({
   slug,
   layout,
   about,
+  background,
 }: {
   host: string
   slug: string
   layout: HouseLayout
   about?: string
+  /** The background it was designed with, until the page is in the admin */
+  background?: string
 }) {
   const { isEnabled: draft } = await draftMode()
   const ctx = await getTenantContext(host)
@@ -35,11 +40,10 @@ export async function HousePage({
   const page = await getPageBySlug(ctx.tenant.id, slug, draft)
   // A page still holding the older design's blocks shows the house's sections until the
   // migration has written them into the admin
-  const blocks = page?.layout?.some((b) => b.blockType.startsWith('house'))
-    ? page.layout
-    : layout(ctx.settings)
+  const built = page?.layout?.some((b) => b.blockType.startsWith('house'))
+  const blocks = built ? page!.layout : layout(ctx.settings)
   return (
-    <div className="house">
+    <div className={cn('house', schemeClass(built ? page!.background : background))}>
       {draft && <LivePreviewListener />}
       <RenderBlocks
         blocks={blocks}

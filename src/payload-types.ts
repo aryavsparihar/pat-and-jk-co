@@ -216,6 +216,7 @@ export interface Page {
   layout: (
     | HouseOpeningBlock
     | HouseTitleBlock
+    | HouseVentureOpeningBlock
     | HouseTextBlock
     | HouseRowsBlock
     | HouseFeatureBlock
@@ -252,6 +253,10 @@ export interface Page {
     image?: (number | null) | Media;
     description?: string | null;
   };
+  /**
+   * Behind the whole page. Each section can still have its own.
+   */
+  background?: ('page' | 'linen' | 'phulhaar' | 'white' | 'green') | null;
   /**
    * End this page with the registered office from Site settings, for the privacy policy, terms or a contact page.
    */
@@ -509,6 +514,73 @@ export interface HouseTitleBlock {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "HouseVentureOpeningBlock".
+ */
+export interface HouseVentureOpeningBlock {
+  breadcrumb?: boolean | null;
+  heading: string;
+  /**
+   * Optional. A shorter name, such as Phulhaar Gallery.
+   */
+  shortName?: string | null;
+  subtitle?: string | null;
+  /**
+   * One of the house’s marks, or upload one below.
+   */
+  brandMark?: ('wreath' | 'pjk' | 'phulhaar') | null;
+  /**
+   * Optional. Used in place of the mark above.
+   */
+  logo?: (number | null) | Media;
+  small?: string | null;
+  /**
+   * Select words to make them bold or italic, to link them, or to change their face, size or ink (the Aa button). Add a picture with the + at the start of an empty line, or with /picture.
+   */
+  text?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * Select words to make them bold or italic, to link them, or to change their face, size or ink (the Aa button). Add a picture with the + at the start of an empty line, or with /picture.
+   */
+  note?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  thread?: boolean | null;
+  scheme?: ('page' | 'linen' | 'cream' | 'white' | 'green') | null;
+  /**
+   * Optional. A link can then open the page at this section: name it “trade”, and link to /collaborate#trade.
+   */
+  anchor?: string | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'houseVentureOpening';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "HouseTextBlock".
  */
 export interface HouseTextBlock {
@@ -574,6 +646,18 @@ export interface HouseTextBlock {
         id?: string | null;
       }[]
     | null;
+  leadSize?: ('normal' | 'large') | null;
+  /**
+   * Optional. Short facts in a column beside the text, such as Stage: Opening in early 2027.
+   */
+  facts?:
+    | {
+        title: string;
+        value: string;
+        id?: string | null;
+      }[]
+    | null;
+  socials?: ('none' | 'phulhaar') | null;
   thread?: boolean | null;
   scheme?: ('page' | 'linen' | 'cream' | 'white' | 'green') | null;
   /**
@@ -595,7 +679,7 @@ export interface HouseRowsBlock {
   label?: string | null;
   heading?: string | null;
   intro?: string | null;
-  numbering?: ('roman' | 'numbers' | 'none') | null;
+  numbering?: ('roman' | 'numbers' | 'none' | 'headings') | null;
   rows?:
     | {
         title: string;
@@ -651,6 +735,45 @@ export interface HouseRowsBlock {
     };
     [k: string]: unknown;
   } | null;
+  /**
+   * Optional. A boxed note with a gold rule, such as “Show your work with Phulhaar”.
+   */
+  panel?: {
+    show?: boolean | null;
+    label?: string | null;
+    heading?: string | null;
+    text?: string | null;
+    links?:
+      | {
+          label: string;
+          page:
+            | '/'
+            | '/about'
+            | '/ventures'
+            | '/ventures/phulhaar-gallery'
+            | '/leadership'
+            | '/journal'
+            | '/collaborate'
+            | '/collaborate#openings'
+            | '/collaborate/artists'
+            | '/collaborate/partners'
+            | '/collaborate/curators'
+            | '/collaborate/signin'
+            | '/account'
+            | '/contact'
+            | '/help'
+            | '/privacy'
+            | '/terms'
+            | 'other';
+          /**
+           * A page on this site starting / (for example /journal/introducing-pat-and-jk-co or /contact?about=working-for-pjk), a section of this page starting # (for example #trade), or a full link starting https://. Links to other websites open in a new tab.
+           */
+          url?: string | null;
+          style?: ('link' | 'button' | 'plain') | null;
+          id?: string | null;
+        }[]
+      | null;
+  };
   thread?: boolean | null;
   scheme?: ('page' | 'linen' | 'cream' | 'white' | 'green') | null;
   /**
@@ -3900,6 +4023,7 @@ export interface PagesSelect<T extends boolean = true> {
     | {
         houseOpening?: T | HouseOpeningBlockSelect<T>;
         houseTitle?: T | HouseTitleBlockSelect<T>;
+        houseVentureOpening?: T | HouseVentureOpeningBlockSelect<T>;
         houseText?: T | HouseTextBlockSelect<T>;
         houseRows?: T | HouseRowsBlockSelect<T>;
         houseFeature?: T | HouseFeatureBlockSelect<T>;
@@ -3935,6 +4059,7 @@ export interface PagesSelect<T extends boolean = true> {
         image?: T;
         description?: T;
       };
+  background?: T;
   officeAddress?:
     | T
     | {
@@ -3989,6 +4114,26 @@ export interface HouseTitleBlockSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "HouseVentureOpeningBlock_select".
+ */
+export interface HouseVentureOpeningBlockSelect<T extends boolean = true> {
+  breadcrumb?: T;
+  heading?: T;
+  shortName?: T;
+  subtitle?: T;
+  brandMark?: T;
+  logo?: T;
+  small?: T;
+  text?: T;
+  note?: T;
+  thread?: T;
+  scheme?: T;
+  anchor?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "HouseTextBlock_select".
  */
 export interface HouseTextBlockSelect<T extends boolean = true> {
@@ -4007,6 +4152,15 @@ export interface HouseTextBlockSelect<T extends boolean = true> {
         style?: T;
         id?: T;
       };
+  leadSize?: T;
+  facts?:
+    | T
+    | {
+        title?: T;
+        value?: T;
+        id?: T;
+      };
+  socials?: T;
   thread?: T;
   scheme?: T;
   anchor?: T;
@@ -4039,6 +4193,23 @@ export interface HouseRowsBlockSelect<T extends boolean = true> {
         id?: T;
       };
   after?: T;
+  panel?:
+    | T
+    | {
+        show?: T;
+        label?: T;
+        heading?: T;
+        text?: T;
+        links?:
+          | T
+          | {
+              label?: T;
+              page?: T;
+              url?: T;
+              style?: T;
+              id?: T;
+            };
+      };
   thread?: T;
   scheme?: T;
   anchor?: T;

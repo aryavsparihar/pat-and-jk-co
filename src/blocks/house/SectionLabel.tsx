@@ -7,6 +7,7 @@ import React from 'react'
 const KINDS: Record<string, string> = {
   houseOpening: 'Home opening',
   houseTitle: 'Page opening',
+  houseVentureOpening: 'Venture opening',
   houseText: 'Text',
   houseRows: 'Numbered list',
   houseFeature: 'Feature with picture',
