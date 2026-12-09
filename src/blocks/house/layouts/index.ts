@@ -1,5 +1,6 @@
 import type { Payload, PayloadRequest } from 'payload'
 
+import { FOUNDER_NAME } from '@/components/house/founder'
 import type { HouseLayout } from '@/components/house/HousePage'
 
 import { homeLayout } from './home'
@@ -13,19 +14,67 @@ import {
   venturesLayout,
 } from './pages'
 
-/** The pages of the house built from sections, by slug, with the title each has in the admin */
-export const HOUSE_PAGES: Record<
-  string,
-  { title: string; layout: HouseLayout; background?: string }
-> = {
-  home: { title: 'Home', layout: homeLayout },
-  about: { title: 'About', layout: aboutLayout },
-  leadership: { title: 'Leadership', layout: leadershipLayout },
-  ventures: { title: 'Ventures', layout: venturesLayout },
-  journal: { title: 'Journal', layout: journalLayout },
-  contact: { title: 'Contact', layout: contactLayout },
-  collaborate: { title: 'Work with us', layout: collaborateLayout },
-  'phulhaar-gallery': { title: 'Phulhaar Gallery', layout: phulhaarLayout, background: 'phulhaar' },
+export type HousePageSpec = {
+  /** Its title in the admin, and in the browser unless `browserTitle` is set */
+  title: string
+  browserTitle?: string
+  /** For search engines and link previews, written into its SEO tab */
+  description: string
+  layout: HouseLayout
+  background?: string
+}
+
+/** The pages of the house built from sections, by slug */
+export const HOUSE_PAGES: Record<string, HousePageSpec> = {
+  home: {
+    title: 'Home',
+    browserTitle: 'PAT & J.K. Co. | A House for Art and Craft',
+    description:
+      'A house for art and craft from Kathua, Jammu and Kashmir, in India’s far north. Its first venture is Phulhaar Gallery.',
+    layout: homeLayout,
+  },
+  about: {
+    title: 'About',
+    description:
+      'A house in Kathua, in India’s far north, for ventures in art and craft, and for the people whose work they carry.',
+    layout: aboutLayout,
+  },
+  leadership: {
+    title: 'Leadership',
+    description: `PAT & J.K. Co. is led from Kathua, in India’s far north, by its proprietor, ${FOUNDER_NAME}.`,
+    layout: leadershipLayout,
+  },
+  ventures: {
+    title: 'Ventures',
+    description:
+      'The ventures of PAT & J.K. Co., in the order they open. The first is Phulhaar Gallery, for fine art and craft.',
+    layout: venturesLayout,
+  },
+  journal: {
+    title: 'Journal',
+    description: 'News and notes from the house, and from the artists and ventures it works with.',
+    layout: journalLayout,
+  },
+  contact: {
+    title: 'Contact',
+    description:
+      'Write to PAT & J.K. Co. about the house, Phulhaar Gallery, or anything else. Every message is read and answered by a person.',
+    layout: contactLayout,
+  },
+  collaborate: {
+    title: 'Work with us',
+    description:
+      'Three ways to begin with PAT & J.K. Co.: as an artist, as a trade partner, or as a guest curator.',
+    layout: collaborateLayout,
+  },
+  'phulhaar-gallery': {
+    title: 'Phulhaar Gallery',
+    browserTitle: 'Phulhaar Gallery by PJK',
+    description:
+      'Phulhaar is a gallery for fine art and craft, and the first venture of PAT & J.K. Co. Opening in early 2027 at phulhaar.com.',
+    layout: phulhaarLayout,
+    background: 'phulhaar',
+  },
 }
 
 const isHouse = (layout: { blockType: string }[] | null | undefined) =>
@@ -86,6 +135,8 @@ export async function bringPagesIntoAdmin(
         title: existing?.title ?? house.title,
         layout: house.layout(settings),
         background: house.background ?? 'page',
+        // The SEO tab says what the site says: the older design's wording does not come back
+        meta: { title: null, description: house.description, image: null },
         _status: 'published' as const,
       }
       if (existing)

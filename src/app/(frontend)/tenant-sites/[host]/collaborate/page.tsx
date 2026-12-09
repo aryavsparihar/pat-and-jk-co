@@ -20,11 +20,5 @@ export default async function CollaborateIndex({ params }: Args) {
 
 export async function generateMetadata({ params }: Args): Promise<Metadata> {
   const { host } = await params
-  return housePageMetadata(
-    host,
-    'collaborate',
-    '/collaborate',
-    'Work with us',
-    'Three ways to begin with PAT & J.K. Co.: as an artist, as a trade partner, or as a guest curator.',
-  )
+  return housePageMetadata(host, 'collaborate')
 }

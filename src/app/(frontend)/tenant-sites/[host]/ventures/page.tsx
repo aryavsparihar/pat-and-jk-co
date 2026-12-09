@@ -18,11 +18,5 @@ export default async function Page({ params }: Args) {
 
 export async function generateMetadata({ params }: Args): Promise<Metadata> {
   const { host } = await params
-  return housePageMetadata(
-    host,
-    'ventures',
-    '/ventures',
-    'Ventures',
-    'The ventures of PAT & J.K. Co., in the order they open. The first is Phulhaar Gallery, for fine art and craft.',
-  )
+  return housePageMetadata(host, 'ventures')
 }
