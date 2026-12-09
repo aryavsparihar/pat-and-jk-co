@@ -3,6 +3,7 @@ import type { CollectionConfig } from 'payload'
 import { authenticated } from '../../access/authenticated'
 import { authenticatedOrPublished } from '../../access/authenticatedOrPublished'
 import { pageBlocks } from '../../blocks'
+import { PAGE_BACKGROUNDS } from '../../blocks/house/schemes'
 import { HOUSE_BLOCK_SLUGS } from '../../blocks/house/config'
 import { seoTab } from '../../fields/seo'
 import { tenantSlugField } from '../../fields/slug'
@@ -78,6 +79,17 @@ export const Pages: CollectionConfig<'pages'> = {
         },
         seoTab,
       ],
+    },
+    {
+      name: 'background',
+      label: 'Page background',
+      type: 'select',
+      defaultValue: 'page',
+      options: PAGE_BACKGROUNDS.map(({ label, value }) => ({ label, value })),
+      admin: {
+        position: 'sidebar',
+        description: 'Behind the whole page. Each section can still have its own.',
+      },
     },
     {
       name: 'officeAddress',

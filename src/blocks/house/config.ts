@@ -167,6 +167,43 @@ export const HouseOpening = block(
   false,
 )
 
+export const HouseVentureOpening = block(
+  'houseVentureOpening',
+  'Venture opening',
+  'The centred opening of a venture’s page: its name, a line under it, its logo and a paragraph.',
+  [
+    {
+      name: 'breadcrumb',
+      label: 'Show “Ventures ›” above, linking back to the ventures',
+      type: 'checkbox',
+      defaultValue: true,
+    },
+    { name: 'heading', label: 'Name', type: 'text', required: true },
+    {
+      name: 'shortName',
+      label: 'Name in the breadcrumb',
+      type: 'text',
+      admin: {
+        condition: (_, s) => Boolean(s?.breadcrumb),
+        description: 'Optional. A shorter name, such as Phulhaar Gallery.',
+      },
+    },
+    { name: 'subtitle', label: 'Line under the name', type: 'text' },
+    {
+      name: 'brandMark',
+      label: 'Logo',
+      type: 'select',
+      options: BRAND_MARKS.map(({ label, value }) => ({ label, value })),
+      admin: { description: 'One of the house’s marks, or upload one below.' },
+    },
+    picture('logo', 'Logo picture', 'Optional. Used in place of the mark above.'),
+    { name: 'small', label: 'Small line under the logo', type: 'text' },
+    body('text', 'Paragraph'),
+    body('note', 'Closing line'),
+  ],
+  false,
+)
+
 export const HouseTitle = block(
   'houseTitle',
   'Page opening',
@@ -193,6 +230,42 @@ export const HouseText = block('houseText', 'Text', 'A heading and text, with li
     admin: { condition: (_, s) => Boolean(s?.picture) },
   },
   links(),
+  {
+    name: 'leadSize',
+    label: 'Opening paragraph',
+    type: 'select',
+    defaultValue: 'normal',
+    options: [
+      { label: 'Usual size', value: 'normal' },
+      { label: 'Larger, in the display face', value: 'large' },
+    ],
+  },
+  {
+    name: 'facts',
+    labels: { singular: 'Fact', plural: 'Facts' },
+    type: 'array',
+    maxRows: 8,
+    admin: {
+      initCollapsed: true,
+      description:
+        'Optional. Short facts in a column beside the text, such as Stage: Opening in early 2027.',
+      components: { RowLabel: '@/site/ChromeRowLabel#TitleRowLabel' },
+    },
+    fields: [
+      { name: 'title', label: 'Label', type: 'text', required: true },
+      { name: 'value', type: 'text', required: true },
+    ],
+  },
+  {
+    name: 'socials',
+    label: 'Social accounts under the text',
+    type: 'select',
+    defaultValue: 'none',
+    options: [
+      { label: 'None', value: 'none' },
+      { label: 'Phulhaar’s (set in Site settings)', value: 'phulhaar' },
+    ],
+  },
 ])
 
 export const HouseRows = block(
@@ -211,6 +284,7 @@ export const HouseRows = block(
         { label: 'Roman numerals (I, II, III)', value: 'roman' },
         { label: 'Numbers (1, 2, 3)', value: 'numbers' },
         { label: 'None', value: 'none' },
+        { label: 'None, with larger titles and no rules', value: 'headings' },
       ],
     },
     {
@@ -230,6 +304,29 @@ export const HouseRows = block(
     },
     links(),
     body('after', 'Text under the links'),
+    {
+      name: 'panel',
+      label: 'Panel under the list',
+      type: 'group',
+      admin: {
+        description:
+          'Optional. A boxed note with a gold rule, such as “Show your work with Phulhaar”.',
+      },
+      fields: [
+        { name: 'show', label: 'Show the panel', type: 'checkbox', defaultValue: false },
+        {
+          type: 'collapsible',
+          label: 'The panel',
+          admin: { condition: (_, s) => Boolean(s?.show) },
+          fields: [
+            { name: 'label', label: 'Small heading', type: 'text' },
+            { name: 'heading', type: 'text' },
+            { name: 'text', type: 'textarea' },
+            links(2),
+          ],
+        },
+      ],
+    },
   ],
 )
 
@@ -570,6 +667,7 @@ export const HousePicture = block(
 export const houseBlocks: Block[] = [
   HouseOpening,
   HouseTitle,
+  HouseVentureOpening,
   HouseText,
   HouseRows,
   HouseFeature,

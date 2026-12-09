@@ -17,3 +17,12 @@ export type Scheme = (typeof SCHEMES)[number]['value']
 /** The class that paints a scheme (globals.css, .scheme-*) */
 export const schemeClass = (scheme?: string | null): string | undefined =>
   scheme && scheme !== 'page' ? `scheme-${scheme}` : undefined
+
+/** The backgrounds a whole page can have: as a section's, with Phulhaar's cream without its rule */
+export const PAGE_BACKGROUNDS = [
+  { label: 'Ivory (the house’s own)', value: 'page' },
+  { label: 'Linen', value: 'linen' },
+  { label: 'Phulhaar cream', value: 'phulhaar' },
+  { label: 'White', value: 'white' },
+  { label: 'House green, with light text', value: 'green' },
+] as const
