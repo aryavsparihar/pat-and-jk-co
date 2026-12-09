@@ -2,26 +2,24 @@ import type { SiteSetting } from '@/payload-types'
 
 import React from 'react'
 
+import { DEFAULT_HEADER_LINKS, isExternal, linkHref } from '@/site/chrome'
+
 import { HeaderClient, type NavItem } from './HeaderClient'
 
 /**
- * The six links of the founder's brief (25 November 2026, section 2), in his order. They are fixed
- * here rather than taken from the admin: the pages they open are part of the design, and Work with
- * us stays at /collaborate, which the agreements cite.
+ * The header's links come from the admin (Site settings, Header tab; src/site/chrome.ts), in the
+ * founder's order. A brand with no settings yet shows the six links of his brief.
  */
-export const HEADER_NAV: NavItem[] = [
-  { href: '/about', label: 'About' },
-  { href: '/ventures', label: 'Ventures' },
-  { href: '/leadership', label: 'Leadership' },
-  { href: '/journal', label: 'Journal' },
-  { href: '/collaborate', label: 'Work with us' },
-  { href: '/contact', label: 'Contact' },
-]
+const headerNav = (settings: SiteSetting | null): NavItem[] =>
+  (settings ? (settings.siteHeader?.links ?? []) : DEFAULT_HEADER_LINKS).flatMap((link) => {
+    const href = linkHref(link)
+    return href && link.label ? [{ href, label: link.label, external: isExternal(href) }] : []
+  })
 
 export const SiteHeader: React.FC<{ settings: SiteSetting | null }> = ({ settings }) => (
   <HeaderClient
-    contactEmail={settings?.email ?? null}
-    nav={HEADER_NAV}
+    contactEmail={settings?.siteHeader?.menuEmail === false ? null : (settings?.email ?? null)}
+    nav={headerNav(settings)}
     siteName={settings?.siteName || 'PAT & J.K. Co.'}
   />
 )
