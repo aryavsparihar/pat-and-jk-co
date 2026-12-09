@@ -16,6 +16,7 @@ import { getPayload, type CollectionSlug, type Payload } from 'payload'
 import { howItWorksBlock, pathsBlock } from './collaborate'
 import { h, p, root } from './lexical'
 import { PRIVACY_POLICY_EFFECTIVE, privacyPolicyRichText } from '../legal/privacyPolicy'
+import { bringPagesIntoAdmin, HOUSE_PAGES } from '../blocks/house/layouts'
 import { defaultChrome } from '../site/chrome'
 
 const TENANT_SLUG = 'pjk'
@@ -823,6 +824,10 @@ async function seed() {
       technicalEmail: TECHNICAL_INBOX,
     }),
   })
+
+  // The house's pages as the founder edits them: their sections, in the November design, in
+  // place of the older design's blocks above (src/blocks/house/layouts)
+  await bringPagesIntoAdmin(payload, Object.keys(HOUSE_PAGES))
 
   payload.logger.info(
     'Done. Visit http://localhost:3000, then create your admin account at /admin.',

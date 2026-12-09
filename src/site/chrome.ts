@@ -70,9 +70,10 @@ export const validAddress = (value: unknown): true | string => {
     return 'Please type the address, or choose a page from the list.'
   const v = value.trim()
   if (/^\/(?!\/)\S*$/.test(v)) return true
+  if (/^#[\w-]+$/.test(v)) return true
   if (/^https:\/\/\S+$/i.test(v)) return true
   if (/^mailto:\S+@\S+$/i.test(v) || /^tel:\+?[\d\s()-]+$/i.test(v)) return true
-  return 'Use a page on this site (starting /), a full link (starting https://), mailto: or tel:.'
+  return 'Use a page on this site (starting /), a section of the page (starting #), a full link (starting https://), mailto: or tel:.'
 }
 
 /** The part of the site a path belongs to, as SITE_AREAS names them */

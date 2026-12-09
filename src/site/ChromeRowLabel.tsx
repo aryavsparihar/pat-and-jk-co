@@ -45,3 +45,9 @@ export const ContactRowLabel: React.FC = () => {
     </span>
   )
 }
+
+/** A row of a page section (an item, card, venture or opening), named by its title */
+export const TitleRowLabel: React.FC = () => {
+  const { data, rowNumber } = useRowLabel<{ title?: string }>()
+  return <span>{data?.title || `Item ${(rowNumber ?? 0) + 1}`}</span>
+}

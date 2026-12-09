@@ -8,7 +8,7 @@ import { OTHER_ADDRESS, SITE_AREAS, SITE_PAGES, validAddress } from './chrome'
  */
 
 /** One link: its words, and a page from the list or an address typed in */
-const linkFields = (labelDescription?: string): Field[] => [
+export const linkFields = (labelDescription?: string): Field[] => [
   {
     type: 'row',
     fields: [
@@ -42,7 +42,7 @@ const linkFields = (labelDescription?: string): Field[] => [
     admin: {
       condition: (_, siblingData) => siblingData?.page === OTHER_ADDRESS,
       description:
-        'A page on this site starting / (for example /journal/introducing-pat-and-jk-co), or a full link starting https://. Links to other websites open in a new tab.',
+        'A page on this site starting / (for example /journal/introducing-pat-and-jk-co or /contact?about=working-for-pjk), a section of this page starting # (for example #trade), or a full link starting https://. Links to other websites open in a new tab.',
     },
   },
 ]
