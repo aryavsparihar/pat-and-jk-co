@@ -216,7 +216,13 @@ export const HowWeUseYourDetails: React.FC<{
   </div>
 )
 
-export const AboutStep: React.FC<StepProps> = ({ values, set, errors }) => (
+/** `country` is the home country from the next step, which the phone code follows */
+export const AboutStep: React.FC<StepProps & { country?: string | null }> = ({
+  values,
+  set,
+  errors,
+  country,
+}) => (
   <div className="grid gap-y-9">
     <TextField
       autoComplete="name"
@@ -242,6 +248,7 @@ export const AboutStep: React.FC<StepProps> = ({ values, set, errors }) => (
     />
     <PhoneField
       className="max-w-[480px]"
+      country={country}
       errors={errors}
       label="Mobile number"
       name="phone"

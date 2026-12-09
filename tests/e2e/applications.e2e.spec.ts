@@ -199,7 +199,10 @@ test('a trade partner applies in one go, with no identity documents', async ({ p
   await page.getByLabel('Country', { exact: true }).selectOption('United Kingdom')
   await expect(page.getByLabel(/^Company registration or VAT number/)).toBeVisible()
   await expect(page.getByText(/RIBA, AIA or BIID/)).toBeVisible()
+  // The phone code follows the country as soon as it is chosen, and back again
+  await expect(page.getByLabel('Country code')).toHaveValue('United Kingdom')
   await page.getByLabel('Country', { exact: true }).selectOption('India')
+  await expect(page.getByLabel('Country code')).toHaveValue('India')
   await page.getByLabel('State or union territory').selectOption('Jammu and Kashmir')
   await page.getByLabel(/^GSTIN/).fill('01ABCDE1234F1ZE')
 
