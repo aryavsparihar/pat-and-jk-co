@@ -1374,6 +1374,55 @@
 }
 
 /* The garland thread between sections: a gold line, three beads, a gold line */
+/*
+ * The backgrounds a section or card of a house page can have (src/blocks/house/schemes.ts). Each
+ * keeps the text readable: on the house green, headings, labels and links turn ivory and gold.
+ */
+.scheme-linen {
+  background: #ece7dc;
+}
+.scheme-cream {
+  background: var(--phulhaar-cream);
+  border-top: 2px solid var(--gold);
+}
+.scheme-white {
+  background: #fff;
+}
+.scheme-green {
+  --primary: #f3efe6;
+  --muted-ink: #c9d2c9;
+  --rule: rgba(243, 239, 230, 0.25);
+  background: #12291d;
+  color: #e9e5da;
+}
+.scheme-green .house-btn {
+  background: #f3efe6;
+  color: #12291d;
+}
+.scheme-green a {
+  text-decoration-color: var(--gold);
+}
+.scheme-green .thread-line {
+  background: rgba(243, 239, 230, 0.4);
+}
+/* Lists and pictures in the text of a section */
+.house-copy ul,
+.house-copy ol {
+  max-width: 680px;
+  margin: 0 0 1.25rem;
+  padding-left: 1.5rem;
+  font-size: 1.1875rem;
+  line-height: 1.7;
+}
+.house-copy ul {
+  list-style: disc;
+}
+.house-copy ol {
+  list-style: decimal;
+}
+.house-copy li + li {
+  margin-top: 0.35rem;
+}
 .thread {
   display: flex;
   align-items: center;

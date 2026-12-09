@@ -5,6 +5,7 @@ import type { Page } from '@/payload-types'
 import { ContentBlock } from './Content/Component'
 import { CtaBandBlock } from './CtaBand/Component'
 import { FormBlock } from './Form/Component'
+import * as House from './house/Components'
 import { HeroBlock } from './Hero/Component'
 import { JournalFeedBlock } from './JournalFeed/Component'
 import { LeadershipBlock } from './Leadership/Component'
@@ -43,11 +44,24 @@ const blockComponents: {
   openings: OpeningsBlock,
   formBlock: FormBlock,
   ctaBand: CtaBandBlock,
+  houseOpening: House.HouseOpeningBlock,
+  houseTitle: House.HouseTitleBlock,
+  houseText: House.HouseTextBlock,
+  houseRows: House.HouseRowsBlock,
+  houseFeature: House.HouseFeatureBlock,
+  houseLetter: House.HouseLetterBlock,
+  housePerson: House.HousePersonBlock,
+  houseCards: House.HouseCardsBlock,
+  houseJournal: House.HouseJournalBlock,
+  houseVentures: House.HouseVenturesBlock,
+  houseOpenings: House.HouseOpeningsBlock,
+  houseContact: House.HouseContactBlock,
+  housePicture: House.HousePictureBlock,
 }
 
 export const RenderBlocks: React.FC<{
   blocks?: LayoutBlock[] | null
-  ctx: Omit<BlockContext, 'isFirst'>
+  ctx: Omit<BlockContext, 'isFirst' | 'isLast'>
 }> = ({ blocks, ctx }) => {
   if (!blocks?.length) return null
 
@@ -56,7 +70,13 @@ export const RenderBlocks: React.FC<{
       {blocks.map((block, index) => {
         const Block = blockComponents[block.blockType]
         if (!Block) return null
-        return <Block key={block.id ?? index} {...block} ctx={{ ...ctx, isFirst: index === 0 }} />
+        return (
+          <Block
+            key={block.id ?? index}
+            {...block}
+            ctx={{ ...ctx, isFirst: index === 0, isLast: index === blocks.length - 1 }}
+          />
+        )
       })}
     </Fragment>
   )
