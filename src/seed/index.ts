@@ -16,6 +16,7 @@ import { getPayload, type CollectionSlug, type Payload } from 'payload'
 import { howItWorksBlock, pathsBlock } from './collaborate'
 import { h, p, root } from './lexical'
 import { PRIVACY_POLICY_EFFECTIVE, privacyPolicyRichText } from '../legal/privacyPolicy'
+import { defaultChrome } from '../site/chrome'
 
 const TENANT_SLUG = 'pjk'
 const CONTACT_INBOX = process.env.CONTACT_INBOX || 'hello@pjk.co.in'
@@ -815,6 +816,12 @@ async function seed() {
       { platform: 'instagram', url: 'https://www.instagram.com/pjk.co/' },
       { platform: 'linkedin', url: 'https://www.linkedin.com/company/145005053/' },
     ],
+    // The header and footer as the founder edits them (src/site/chrome.ts)
+    ...defaultChrome({
+      email: CONTACT_INBOX,
+      businessEmail: BUSINESS_INBOX,
+      technicalEmail: TECHNICAL_INBOX,
+    }),
   })
 
   payload.logger.info(
