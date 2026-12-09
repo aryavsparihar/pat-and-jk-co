@@ -2,6 +2,8 @@
 
 import React, { useRef, useState } from 'react'
 
+import { phoneInCountry } from '@/forms/country/rules'
+
 import { api } from '../onboarding/api'
 import { AddressFields, PhoneField } from '../onboarding/country'
 import { CheckGroup, ErrorSummary, type Errors, TextArea, TextField } from '../onboarding/fields'
@@ -377,6 +379,7 @@ export const ContactForm: React.FC<{
       <ErrorSummary errors={errors} />
       <div className="grid gap-y-9">
         <PhoneField
+          country={String(address.country || 'India')}
           errors={errors}
           label="Mobile number"
           name="phone"
@@ -387,9 +390,13 @@ export const ContactForm: React.FC<{
           errors={errors}
           legend="Postal address"
           prefix="contactAddress"
-          set={(path, value) =>
-            setAddress((a) => ({ ...a, [path.slice('contactAddress.'.length)]: value }))
-          }
+          set={(path, value) => {
+            const key = path.slice('contactAddress.'.length)
+            // The phone takes the code of the country chosen (the founder)
+            if (key === 'country' && typeof value === 'string')
+              setPhone((p) => phoneInCountry(p, value))
+            setAddress((a) => ({ ...a, [key]: value }))
+          }}
           values={{ contactAddress: address }}
         />
         {moving && (
