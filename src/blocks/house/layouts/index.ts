@@ -5,6 +5,7 @@ import type { HouseLayout } from '@/components/house/HousePage'
 import { homeLayout } from './home'
 import {
   aboutLayout,
+  collaborateLayout,
   contactLayout,
   journalLayout,
   leadershipLayout,
@@ -23,6 +24,7 @@ export const HOUSE_PAGES: Record<
   ventures: { title: 'Ventures', layout: venturesLayout },
   journal: { title: 'Journal', layout: journalLayout },
   contact: { title: 'Contact', layout: contactLayout },
+  collaborate: { title: 'Work with us', layout: collaborateLayout },
   'phulhaar-gallery': { title: 'Phulhaar Gallery', layout: phulhaarLayout, background: 'phulhaar' },
 }
 
