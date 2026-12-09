@@ -59,6 +59,7 @@ import { Logo as Logo_e60daefd9ca0ae7722c67ce9a39e1dd6 } from '@/components/admi
 import { GlobalViewRedirect as GlobalViewRedirect_d6d5f193a167989e2ee7d14202901e62 } from '@payloadcms/plugin-multi-tenant/rsc'
 import { CuratorsNavLink as CuratorsNavLink_c3f76b2a98c548d8c1454d3ef191bcb4 } from '@/components/admin/curators/CuratorsNavLink'
 import { default as default_511ab2518f39d47c0a252516feb7e172 } from '@/components/admin/GuideNavLink'
+import { WipeNavLink as WipeNavLink_ce2b7b10e9490fe75c988251e8b4a770 } from '@/components/admin/WipeNavLink'
 import { default as default_3a9cca97fda07c2c15aaac4087f744f7 } from '@/components/admin/Welcome'
 import { default as default_89344134860f9bc63867ffefbf33f214 } from '@/components/admin/BeforeLogin'
 import { TenantSelector as TenantSelector_d6d5f193a167989e2ee7d14202901e62 } from '@payloadcms/plugin-multi-tenant/rsc'
@@ -135,6 +136,7 @@ export const importMap = {
   "@payloadcms/plugin-multi-tenant/rsc#GlobalViewRedirect": GlobalViewRedirect_d6d5f193a167989e2ee7d14202901e62,
   "@/components/admin/curators/CuratorsNavLink#CuratorsNavLink": CuratorsNavLink_c3f76b2a98c548d8c1454d3ef191bcb4,
   "@/components/admin/GuideNavLink#default": default_511ab2518f39d47c0a252516feb7e172,
+  "@/components/admin/WipeNavLink#WipeNavLink": WipeNavLink_ce2b7b10e9490fe75c988251e8b4a770,
   "@/components/admin/Welcome#default": default_3a9cca97fda07c2c15aaac4087f744f7,
   "@/components/admin/BeforeLogin#default": default_89344134860f9bc63867ffefbf33f214,
   "@payloadcms/plugin-multi-tenant/rsc#TenantSelector": TenantSelector_d6d5f193a167989e2ee7d14202901e62,

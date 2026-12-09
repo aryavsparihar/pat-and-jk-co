@@ -76,6 +76,7 @@ export default buildConfig({
       afterNavLinks: [
         '@/components/admin/curators/CuratorsNavLink#CuratorsNavLink',
         '@/components/admin/GuideNavLink',
+        '@/components/admin/WipeNavLink#WipeNavLink',
       ],
       views: {
         // Guest curators, as the founder's AdminCurators design lays them out
@@ -89,7 +90,7 @@ export default buildConfig({
           path: '/guide',
           meta: { title: 'How to use this panel' },
         },
-        // The one wipe before launch, for super admins (src/launch/wipeEndpoints.ts)
+        // The one wipe before launch, for super admins, in their menu (src/launch/wipeEndpoints.ts)
         wipeTestData: {
           Component: '@/components/admin/WipeView#WipeView',
           path: '/wipe-test-data',
