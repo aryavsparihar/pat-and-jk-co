@@ -679,6 +679,7 @@ export interface HouseRowsBlock {
   label?: string | null;
   heading?: string | null;
   intro?: string | null;
+  introInk?: ('ink' | 'muted') | null;
   numbering?: ('roman' | 'numbers' | 'none' | 'headings') | null;
   rows?:
     | {
@@ -2539,6 +2540,14 @@ export interface SiteSetting {
    * Counted from the decision, and given on their account and in the email that tells them. 0 lets them apply again at once. Staff can end the wait early for one person from their application.
    */
   reapplyAfterDays?: number | null;
+  /**
+   * Behind the form on /collaborate/artists, /collaborate/partners and /collaborate/curators. The light colours only, so the forms stay readable.
+   */
+  applyBackgrounds?: {
+    artists?: ('page' | 'linen' | 'phulhaar' | 'white') | null;
+    partners?: ('page' | 'linen' | 'phulhaar' | 'white') | null;
+    curators?: ('page' | 'linen' | 'phulhaar' | 'white') | null;
+  };
   reapplyAfterMonths?: number | null;
   /**
    * Linked on the last step of the artist application. While a document is here, an artist must tick that they agree and type I AGREE before sending, and which document they agreed to is kept with their application. Upload a new one to change the terms; earlier agreements stay linked to the version agreed to.
@@ -4175,6 +4184,7 @@ export interface HouseRowsBlockSelect<T extends boolean = true> {
   label?: T;
   heading?: T;
   intro?: T;
+  introInk?: T;
   numbering?: T;
   rows?:
     | T
@@ -5018,6 +5028,13 @@ export interface SiteSettingsSelect<T extends boolean = true> {
   applicationsOpen?: T;
   applicationsClosedNote?: T;
   reapplyAfterDays?: T;
+  applyBackgrounds?:
+    | T
+    | {
+        artists?: T;
+        partners?: T;
+        curators?: T;
+      };
   reapplyAfterMonths?: T;
   artistTerms?: T;
   partnerAgreement?:

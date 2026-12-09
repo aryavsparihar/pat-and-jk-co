@@ -4,7 +4,9 @@ import { notFound } from 'next/navigation'
 
 import { CuratorApplication } from '@/components/onboarding/CuratorApplication'
 import { createFormToken } from '@/members/formToken'
+import { applyBackground } from '@/blocks/house/schemes'
 import { getTenantContext } from '@/utilities/tenant'
+import { cn } from '@/utilities/ui'
 
 // Rendered per request: the page carries a fresh form token and a per-request script nonce
 export const dynamic = 'force-dynamic'
@@ -29,7 +31,7 @@ export default async function CuratorApplicationPage({
   const ctx = await getTenantContext((await params).host)
   if (!ctx) notFound()
   return (
-    <div className="house apply">
+    <div className={cn('house apply', applyBackground(ctx.settings, 'curators'))}>
       <div className="house-wrap">
         <CuratorApplication formToken={createFormToken()} />
       </div>

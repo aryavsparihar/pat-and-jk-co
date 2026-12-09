@@ -2,6 +2,7 @@ import type { CollectionConfig, TextFieldSingleValidation } from 'payload'
 
 import { anyone } from '../access/anyone'
 import { authenticated } from '../access/authenticated'
+import { APPLY_BACKGROUNDS } from '../blocks/house/schemes'
 import { link } from '../fields/link'
 import { isIndianPin } from '../utilities/address'
 import { revalidateFrontend, revalidateFrontendAfterDelete } from '../hooks/revalidateFrontend'
@@ -280,6 +281,32 @@ export const SiteSettings: CollectionConfig = {
                 description:
                   'Counted from the decision, and given on their account and in the email that tells them. 0 lets them apply again at once. Staff can end the wait early for one person from their application.',
               },
+            },
+            {
+              name: 'applyBackgrounds',
+              label: 'Background of each application page',
+              type: 'group',
+              admin: {
+                description:
+                  'Behind the form on /collaborate/artists, /collaborate/partners and /collaborate/curators. The light colours only, so the forms stay readable.',
+              },
+              fields: [
+                {
+                  type: 'row',
+                  fields: (['artists', 'partners', 'curators'] as const).map((form) => ({
+                    name: form,
+                    label: {
+                      artists: 'Artists',
+                      partners: 'Trade partners',
+                      curators: 'Guest curators',
+                    }[form],
+                    type: 'select' as const,
+                    defaultValue: 'page',
+                    options: APPLY_BACKGROUNDS.map(({ label, value }) => ({ label, value })),
+                    admin: { width: '33%' },
+                  })),
+                },
+              ],
             },
             {
               // Replaced by reapplyAfterDays (October 2026). Kept, unused, so a rollback to the
