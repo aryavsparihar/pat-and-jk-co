@@ -19,7 +19,7 @@ import {
 
 import { linkableCollections } from './link'
 
-const linkFeature = LinkFeature({
+export const linkFeature = LinkFeature({
   enabledCollections: [...linkableCollections],
   fields: ({ defaultFields }) => {
     const defaultFieldsWithoutUrl = defaultFields.filter((field) => {
