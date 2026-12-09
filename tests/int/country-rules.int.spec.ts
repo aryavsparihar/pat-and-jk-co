@@ -7,6 +7,7 @@ import {
   addressRule,
   dialCode,
   isForeignTaxNumber,
+  phoneInCountry,
   postalCodeMissing,
   postalCodeProblem,
   regionMissing,
@@ -177,6 +178,26 @@ describe('phone numbers', () => {
     expect(splitPhone('+358401234567')).toEqual({ country: 'Finland', number: '401234567' })
     expect(splitPhone('9876543210')).toBeNull()
     expect(dialCode('Antarctica')).toBeNull()
+  })
+})
+
+describe('the phone code follows the country chosen', () => {
+  it('moves a typed number to the new country’s code', () => {
+    expect(phoneInCountry('+91 98765 43210', 'United Kingdom')).toBe('+44 9876543210')
+    expect(phoneInCountry('+44 7911 123456', 'India')).toBe('+91 7911123456')
+  })
+
+  it('leaves an empty number empty', () => {
+    expect(phoneInCountry('', 'United Kingdom')).toBe('')
+    expect(phoneInCountry(undefined, 'Canada')).toBe('')
+  })
+
+  it('keeps the number when the country has no code it knows', () => {
+    expect(phoneInCountry('+91 98765 43210', 'Nowhere')).toBe('+91 98765 43210')
+  })
+
+  it('takes a number typed with no code at all', () => {
+    expect(phoneInCountry('98765 43210', 'India')).toBe('+91 98765 43210')
   })
 })
 
