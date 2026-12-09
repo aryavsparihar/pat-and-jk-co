@@ -60,6 +60,7 @@ import * as migration_20261202_090000_journal_founder_wording from './20261202_0
 import * as migration_20261209_150308_header_footer_in_admin from './20261209_150308_header_footer_in_admin';
 import * as migration_20261209_151000_header_footer_content from './20261209_151000_header_footer_content';
 import * as migration_20261209_154911_house_sections from './20261209_154911_house_sections';
+import * as migration_20261209_160000_home_in_admin from './20261209_160000_home_in_admin';
 
 export const migrations = [
   {
@@ -371,5 +372,10 @@ export const migrations = [
     up: migration_20261209_154911_house_sections.up,
     down: migration_20261209_154911_house_sections.down,
     name: '20261209_154911_house_sections',
+  },
+  {
+    up: migration_20261209_160000_home_in_admin.up,
+    down: migration_20261209_160000_home_in_admin.down,
+    name: '20261209_160000_home_in_admin',
   },
 ];
