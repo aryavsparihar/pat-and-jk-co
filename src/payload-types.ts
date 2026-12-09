@@ -201,7 +201,7 @@ export interface MemberAuthOperations {
   };
 }
 /**
- * Every page is built from blocks. The page with slug "home" is the homepage. Publish to go live instantly.
+ * Every page of the site, built from sections you can add, edit, move and remove. The page named “home” is the home page; the others open at their slug, such as /about. Preview shows the page before you publish it.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "pages".
@@ -210,7 +210,23 @@ export interface Page {
   id: number;
   tenant?: (number | null) | Tenant;
   title: string;
+  /**
+   * The page from top to bottom. Add a section with the button at the end, drag one by its handle to move it, or use its menu (⋯) to copy or remove it. Save, then Publish to put the changes on the site.
+   */
   layout: (
+    | HouseOpeningBlock
+    | HouseTitleBlock
+    | HouseTextBlock
+    | HouseRowsBlock
+    | HouseFeatureBlock
+    | HouseLetterBlock
+    | HousePersonBlock
+    | HouseCardsBlock
+    | HouseJournalBlock
+    | HouseVenturesBlock
+    | HouseOpeningsBlock
+    | HouseContactBlock
+    | HousePictureBlock
     | HeroBlock
     | PageIntroBlock
     | ManifestoBlock
@@ -287,107 +303,58 @@ export interface Tenant {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "HeroBlock".
+ * via the `definition` "HouseOpeningBlock".
  */
-export interface HeroBlock {
-  variant: 'brand' | 'statement';
+export interface HouseOpeningBlock {
   /**
-   * Short label shown above the heading in small capitals (optional).
+   * Leave empty for the PJK monogram.
    */
-  eyebrow?: string | null;
+  mark?: (number | null) | Media;
   /**
-   * Wrap words in *asterisks* to set them in italics, e.g. "A *quiet* revolution".
+   * Press Return where a new line should start.
    */
   heading: string;
-  subheading?: string | null;
+  text?: string | null;
   links?:
     | {
-        link: {
-          type?: ('reference' | 'custom') | null;
-          newTab?: boolean | null;
-          reference?:
-            | ({
-                relationTo: 'pages';
-                value: number | Page;
-              } | null)
-            | ({
-                relationTo: 'posts';
-                value: number | Post;
-              } | null)
-            | ({
-                relationTo: 'ventures';
-                value: number | Venture;
-              } | null);
-          /**
-           * A full URL (https://…), an email link (mailto:…) or a path on this site (/contact).
-           */
-          url?: string | null;
-          label: string;
-          /**
-           * Choose how the link should be rendered.
-           */
-          appearance?: ('default' | 'outline' | 'text') | null;
-        };
+        label: string;
+        page:
+          | '/'
+          | '/about'
+          | '/ventures'
+          | '/ventures/phulhaar-gallery'
+          | '/leadership'
+          | '/journal'
+          | '/collaborate'
+          | '/collaborate#openings'
+          | '/collaborate/artists'
+          | '/collaborate/partners'
+          | '/collaborate/curators'
+          | '/collaborate/signin'
+          | '/account'
+          | '/contact'
+          | '/help'
+          | '/privacy'
+          | '/terms'
+          | 'other';
+        /**
+         * A page on this site starting / (for example /journal/introducing-pat-and-jk-co or /contact?about=working-for-pjk), a section of this page starting # (for example #trade), or a full link starting https://. Links to other websites open in a new tab.
+         */
+        url?: string | null;
+        style?: ('link' | 'button' | 'plain') | null;
         id?: string | null;
       }[]
     | null;
-  showOrnament?: boolean | null;
+  animate?: boolean | null;
+  thread?: boolean | null;
+  scheme?: ('page' | 'linen' | 'cream' | 'white' | 'green') | null;
+  /**
+   * Optional. A link can then open the page at this section: name it “trade”, and link to /collaborate#trade.
+   */
+  anchor?: string | null;
   id?: string | null;
   blockName?: string | null;
-  blockType: 'hero';
-}
-/**
- * News and stories. Each post appears automatically in any “Journal feed” block on the site.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "posts".
- */
-export interface Post {
-  id: number;
-  tenant?: (number | null) | Tenant;
-  title: string;
-  /**
-   * One or two sentences shown on journal cards and in search results.
-   */
-  excerpt?: string | null;
-  heroImage?: (number | null) | Media;
-  content: {
-    root: {
-      type: string;
-      children: {
-        type: any;
-        version: number;
-        [k: string]: unknown;
-      }[];
-      direction: ('ltr' | 'rtl') | null;
-      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
-      indent: number;
-      version: number;
-    };
-    [k: string]: unknown;
-  };
-  meta?: {
-    title?: string | null;
-    /**
-     * Maximum upload file size: 12MB. Recommended file size for images is <500KB.
-     */
-    image?: (number | null) | Media;
-    description?: string | null;
-  };
-  publishedAt?: string | null;
-  categories?: (number | Category)[] | null;
-  /**
-   * Shows Yuvraj Singh Pathania’s signature and both his titles at the end of the post.
-   */
-  signedByProprietor?: boolean | null;
-  /**
-   * When enabled, the slug will auto-generate from the title field on save and autosave.
-   */
-  generateSlug?: boolean | null;
-  slug: string;
-  updatedAt: string;
-  createdAt: string;
-  _status?: ('draft' | 'published') | null;
+  blockType: 'houseOpening';
 }
 /**
  * Every photograph, logo and document. Alt text is required: one short sentence describing the image.
@@ -515,6 +482,854 @@ export interface FolderInterface {
   folderType?: 'media'[] | null;
   updatedAt: string;
   createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "HouseTitleBlock".
+ */
+export interface HouseTitleBlock {
+  /**
+   * The small capitals beside the section, such as “Our story”. Leave empty for none.
+   */
+  label?: string | null;
+  heading?: string | null;
+  /**
+   * Optional. Set larger than the text under it.
+   */
+  lead?: string | null;
+  thread?: boolean | null;
+  scheme?: ('page' | 'linen' | 'cream' | 'white' | 'green') | null;
+  /**
+   * Optional. A link can then open the page at this section: name it “trade”, and link to /collaborate#trade.
+   */
+  anchor?: string | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'houseTitle';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "HouseTextBlock".
+ */
+export interface HouseTextBlock {
+  /**
+   * The small capitals beside the section, such as “Our story”. Leave empty for none.
+   */
+  label?: string | null;
+  heading?: string | null;
+  /**
+   * Optional. Set larger than the text under it.
+   */
+  lead?: string | null;
+  /**
+   * Select words to make them bold or italic, to link them, or to change their face, size or ink (the Aa button). Add a picture with the + at the start of an empty line, or with /picture.
+   */
+  body?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * Optional. Shown beside the text, or above it on a phone.
+   */
+  picture?: (number | null) | Media;
+  pictureSide?: ('right' | 'left') | null;
+  links?:
+    | {
+        label: string;
+        page:
+          | '/'
+          | '/about'
+          | '/ventures'
+          | '/ventures/phulhaar-gallery'
+          | '/leadership'
+          | '/journal'
+          | '/collaborate'
+          | '/collaborate#openings'
+          | '/collaborate/artists'
+          | '/collaborate/partners'
+          | '/collaborate/curators'
+          | '/collaborate/signin'
+          | '/account'
+          | '/contact'
+          | '/help'
+          | '/privacy'
+          | '/terms'
+          | 'other';
+        /**
+         * A page on this site starting / (for example /journal/introducing-pat-and-jk-co or /contact?about=working-for-pjk), a section of this page starting # (for example #trade), or a full link starting https://. Links to other websites open in a new tab.
+         */
+        url?: string | null;
+        style?: ('link' | 'button' | 'plain') | null;
+        id?: string | null;
+      }[]
+    | null;
+  thread?: boolean | null;
+  scheme?: ('page' | 'linen' | 'cream' | 'white' | 'green') | null;
+  /**
+   * Optional. A link can then open the page at this section: name it “trade”, and link to /collaborate#trade.
+   */
+  anchor?: string | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'houseText';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "HouseRowsBlock".
+ */
+export interface HouseRowsBlock {
+  /**
+   * The small capitals beside the section, such as “Our story”. Leave empty for none.
+   */
+  label?: string | null;
+  heading?: string | null;
+  intro?: string | null;
+  numbering?: ('roman' | 'numbers' | 'none') | null;
+  rows?:
+    | {
+        title: string;
+        text?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  links?:
+    | {
+        label: string;
+        page:
+          | '/'
+          | '/about'
+          | '/ventures'
+          | '/ventures/phulhaar-gallery'
+          | '/leadership'
+          | '/journal'
+          | '/collaborate'
+          | '/collaborate#openings'
+          | '/collaborate/artists'
+          | '/collaborate/partners'
+          | '/collaborate/curators'
+          | '/collaborate/signin'
+          | '/account'
+          | '/contact'
+          | '/help'
+          | '/privacy'
+          | '/terms'
+          | 'other';
+        /**
+         * A page on this site starting / (for example /journal/introducing-pat-and-jk-co or /contact?about=working-for-pjk), a section of this page starting # (for example #trade), or a full link starting https://. Links to other websites open in a new tab.
+         */
+        url?: string | null;
+        style?: ('link' | 'button' | 'plain') | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Select words to make them bold or italic, to link them, or to change their face, size or ink (the Aa button). Add a picture with the + at the start of an empty line, or with /picture.
+   */
+  after?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  thread?: boolean | null;
+  scheme?: ('page' | 'linen' | 'cream' | 'white' | 'green') | null;
+  /**
+   * Optional. A link can then open the page at this section: name it “trade”, and link to /collaborate#trade.
+   */
+  anchor?: string | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'houseRows';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "HouseFeatureBlock".
+ */
+export interface HouseFeatureBlock {
+  /**
+   * The small capitals beside the section, such as “Our story”. Leave empty for none.
+   */
+  label?: string | null;
+  /**
+   * Leave empty for the Phulhaar Gallery logo in its carved frame.
+   */
+  picture?: (number | null) | Media;
+  pictureSide?: ('left' | 'right') | null;
+  title?: string | null;
+  subtitle?: string | null;
+  /**
+   * Select words to make them bold or italic, to link them, or to change their face, size or ink (the Aa button). Add a picture with the + at the start of an empty line, or with /picture.
+   */
+  body?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  links?:
+    | {
+        label: string;
+        page:
+          | '/'
+          | '/about'
+          | '/ventures'
+          | '/ventures/phulhaar-gallery'
+          | '/leadership'
+          | '/journal'
+          | '/collaborate'
+          | '/collaborate#openings'
+          | '/collaborate/artists'
+          | '/collaborate/partners'
+          | '/collaborate/curators'
+          | '/collaborate/signin'
+          | '/account'
+          | '/contact'
+          | '/help'
+          | '/privacy'
+          | '/terms'
+          | 'other';
+        /**
+         * A page on this site starting / (for example /journal/introducing-pat-and-jk-co or /contact?about=working-for-pjk), a section of this page starting # (for example #trade), or a full link starting https://. Links to other websites open in a new tab.
+         */
+        url?: string | null;
+        style?: ('link' | 'button' | 'plain') | null;
+        id?: string | null;
+      }[]
+    | null;
+  listHeading?: string | null;
+  list?:
+    | {
+        title: string;
+        text?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  thread?: boolean | null;
+  scheme?: ('page' | 'linen' | 'cream' | 'white' | 'green') | null;
+  /**
+   * Optional. A link can then open the page at this section: name it “trade”, and link to /collaborate#trade.
+   */
+  anchor?: string | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'houseFeature';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "HouseLetterBlock".
+ */
+export interface HouseLetterBlock {
+  /**
+   * The small capitals beside the section, such as “Our story”. Leave empty for none.
+   */
+  label?: string | null;
+  /**
+   * Leave empty for the founder’s portrait.
+   */
+  portrait?: (number | null) | Media;
+  showPortrait?: boolean | null;
+  heading?: string | null;
+  /**
+   * Select words to make them bold or italic, to link them, or to change their face, size or ink (the Aa button). Add a picture with the + at the start of an empty line, or with /picture.
+   */
+  letter?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  signature?: boolean | null;
+  credit?: boolean | null;
+  links?:
+    | {
+        label: string;
+        page:
+          | '/'
+          | '/about'
+          | '/ventures'
+          | '/ventures/phulhaar-gallery'
+          | '/leadership'
+          | '/journal'
+          | '/collaborate'
+          | '/collaborate#openings'
+          | '/collaborate/artists'
+          | '/collaborate/partners'
+          | '/collaborate/curators'
+          | '/collaborate/signin'
+          | '/account'
+          | '/contact'
+          | '/help'
+          | '/privacy'
+          | '/terms'
+          | 'other';
+        /**
+         * A page on this site starting / (for example /journal/introducing-pat-and-jk-co or /contact?about=working-for-pjk), a section of this page starting # (for example #trade), or a full link starting https://. Links to other websites open in a new tab.
+         */
+        url?: string | null;
+        style?: ('link' | 'button' | 'plain') | null;
+        id?: string | null;
+      }[]
+    | null;
+  thread?: boolean | null;
+  scheme?: ('page' | 'linen' | 'cream' | 'white' | 'green') | null;
+  /**
+   * Optional. A link can then open the page at this section: name it “trade”, and link to /collaborate#trade.
+   */
+  anchor?: string | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'houseLetter';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "HousePersonBlock".
+ */
+export interface HousePersonBlock {
+  /**
+   * The small capitals beside the section, such as “Our story”. Leave empty for none.
+   */
+  label?: string | null;
+  /**
+   * Leave empty for the founder’s portrait.
+   */
+  portrait?: (number | null) | Media;
+  size?: ('large' | 'small') | null;
+  name?: string | null;
+  /**
+   * In small capitals. Press Return for a new line.
+   */
+  titles?: string | null;
+  /**
+   * Select words to make them bold or italic, to link them, or to change their face, size or ink (the Aa button). Add a picture with the + at the start of an empty line, or with /picture.
+   */
+  body?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  links?:
+    | {
+        label: string;
+        page:
+          | '/'
+          | '/about'
+          | '/ventures'
+          | '/ventures/phulhaar-gallery'
+          | '/leadership'
+          | '/journal'
+          | '/collaborate'
+          | '/collaborate#openings'
+          | '/collaborate/artists'
+          | '/collaborate/partners'
+          | '/collaborate/curators'
+          | '/collaborate/signin'
+          | '/account'
+          | '/contact'
+          | '/help'
+          | '/privacy'
+          | '/terms'
+          | 'other';
+        /**
+         * A page on this site starting / (for example /journal/introducing-pat-and-jk-co or /contact?about=working-for-pjk), a section of this page starting # (for example #trade), or a full link starting https://. Links to other websites open in a new tab.
+         */
+        url?: string | null;
+        style?: ('link' | 'button' | 'plain') | null;
+        id?: string | null;
+      }[]
+    | null;
+  thread?: boolean | null;
+  scheme?: ('page' | 'linen' | 'cream' | 'white' | 'green') | null;
+  /**
+   * Optional. A link can then open the page at this section: name it “trade”, and link to /collaborate#trade.
+   */
+  anchor?: string | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'housePerson';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "HouseCardsBlock".
+ */
+export interface HouseCardsBlock {
+  /**
+   * The small capitals beside the section, such as “Our story”. Leave empty for none.
+   */
+  label?: string | null;
+  heading?: string | null;
+  intro?: string | null;
+  look?: ('plain' | 'centred') | null;
+  cards?:
+    | {
+        /**
+         * One or two, side by side with a fine line between.
+         */
+        brandMarks?: ('wreath' | 'pjk' | 'phulhaar')[] | null;
+        /**
+         * Pictures from the media library, shown before the house’s marks.
+         */
+        marks?: (number | Media)[] | null;
+        title: string;
+        text?: string | null;
+        /**
+         * Optional, in small capitals, such as “Free · About five minutes”.
+         */
+        note?: string | null;
+        links?:
+          | {
+              label: string;
+              page:
+                | '/'
+                | '/about'
+                | '/ventures'
+                | '/ventures/phulhaar-gallery'
+                | '/leadership'
+                | '/journal'
+                | '/collaborate'
+                | '/collaborate#openings'
+                | '/collaborate/artists'
+                | '/collaborate/partners'
+                | '/collaborate/curators'
+                | '/collaborate/signin'
+                | '/account'
+                | '/contact'
+                | '/help'
+                | '/privacy'
+                | '/terms'
+                | 'other';
+              /**
+               * A page on this site starting / (for example /journal/introducing-pat-and-jk-co or /contact?about=working-for-pjk), a section of this page starting # (for example #trade), or a full link starting https://. Links to other websites open in a new tab.
+               */
+              url?: string | null;
+              style?: ('link' | 'button' | 'plain') | null;
+              id?: string | null;
+            }[]
+          | null;
+        scheme?: ('linen' | 'cream' | 'white' | 'green') | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Select words to make them bold or italic, to link them, or to change their face, size or ink (the Aa button). Add a picture with the + at the start of an empty line, or with /picture.
+   */
+  after?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  thread?: boolean | null;
+  scheme?: ('page' | 'linen' | 'cream' | 'white' | 'green') | null;
+  /**
+   * Optional. A link can then open the page at this section: name it “trade”, and link to /collaborate#trade.
+   */
+  anchor?: string | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'houseCards';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "HouseJournalBlock".
+ */
+export interface HouseJournalBlock {
+  /**
+   * The small capitals beside the section, such as “Our story”. Leave empty for none.
+   */
+  label?: string | null;
+  heading?: string | null;
+  show?: ('latest' | 'all') | null;
+  count?: number | null;
+  pictures?: boolean | null;
+  links?:
+    | {
+        label: string;
+        page:
+          | '/'
+          | '/about'
+          | '/ventures'
+          | '/ventures/phulhaar-gallery'
+          | '/leadership'
+          | '/journal'
+          | '/collaborate'
+          | '/collaborate#openings'
+          | '/collaborate/artists'
+          | '/collaborate/partners'
+          | '/collaborate/curators'
+          | '/collaborate/signin'
+          | '/account'
+          | '/contact'
+          | '/help'
+          | '/privacy'
+          | '/terms'
+          | 'other';
+        /**
+         * A page on this site starting / (for example /journal/introducing-pat-and-jk-co or /contact?about=working-for-pjk), a section of this page starting # (for example #trade), or a full link starting https://. Links to other websites open in a new tab.
+         */
+        url?: string | null;
+        style?: ('link' | 'button' | 'plain') | null;
+        id?: string | null;
+      }[]
+    | null;
+  thread?: boolean | null;
+  scheme?: ('page' | 'linen' | 'cream' | 'white' | 'green') | null;
+  /**
+   * Optional. A link can then open the page at this section: name it “trade”, and link to /collaborate#trade.
+   */
+  anchor?: string | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'houseJournal';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "HouseVenturesBlock".
+ */
+export interface HouseVenturesBlock {
+  /**
+   * The small capitals beside the section, such as “Our story”. Leave empty for none.
+   */
+  label?: string | null;
+  ventures?:
+    | {
+        title: string;
+        subtitle?: string | null;
+        note?: string | null;
+        /**
+         * Leave empty for the flowered P.
+         */
+        mark?: (number | null) | Media;
+        label: string;
+        page:
+          | '/'
+          | '/about'
+          | '/ventures'
+          | '/ventures/phulhaar-gallery'
+          | '/leadership'
+          | '/journal'
+          | '/collaborate'
+          | '/collaborate#openings'
+          | '/collaborate/artists'
+          | '/collaborate/partners'
+          | '/collaborate/curators'
+          | '/collaborate/signin'
+          | '/account'
+          | '/contact'
+          | '/help'
+          | '/privacy'
+          | '/terms'
+          | 'other';
+        /**
+         * A page on this site starting / (for example /journal/introducing-pat-and-jk-co or /contact?about=working-for-pjk), a section of this page starting # (for example #trade), or a full link starting https://. Links to other websites open in a new tab.
+         */
+        url?: string | null;
+        highlight?: boolean | null;
+        id?: string | null;
+      }[]
+    | null;
+  thread?: boolean | null;
+  scheme?: ('page' | 'linen' | 'cream' | 'white' | 'green') | null;
+  /**
+   * Optional. A link can then open the page at this section: name it “trade”, and link to /collaborate#trade.
+   */
+  anchor?: string | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'houseVentures';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "HouseOpeningsBlock".
+ */
+export interface HouseOpeningsBlock {
+  /**
+   * The small capitals beside the section, such as “Our story”. Leave empty for none.
+   */
+  label?: string | null;
+  heading?: string | null;
+  openings?:
+    | {
+        /**
+         * Such as “Collaboration”.
+         */
+        kind?: string | null;
+        /**
+         * Such as “Project-based, remote”.
+         */
+        terms?: string | null;
+        title: string;
+        text?: string | null;
+        links?:
+          | {
+              label: string;
+              page:
+                | '/'
+                | '/about'
+                | '/ventures'
+                | '/ventures/phulhaar-gallery'
+                | '/leadership'
+                | '/journal'
+                | '/collaborate'
+                | '/collaborate#openings'
+                | '/collaborate/artists'
+                | '/collaborate/partners'
+                | '/collaborate/curators'
+                | '/collaborate/signin'
+                | '/account'
+                | '/contact'
+                | '/help'
+                | '/privacy'
+                | '/terms'
+                | 'other';
+              /**
+               * A page on this site starting / (for example /journal/introducing-pat-and-jk-co or /contact?about=working-for-pjk), a section of this page starting # (for example #trade), or a full link starting https://. Links to other websites open in a new tab.
+               */
+              url?: string | null;
+              style?: ('link' | 'button' | 'plain') | null;
+              id?: string | null;
+            }[]
+          | null;
+        id?: string | null;
+      }[]
+    | null;
+  none?: string | null;
+  thread?: boolean | null;
+  scheme?: ('page' | 'linen' | 'cream' | 'white' | 'green') | null;
+  /**
+   * Optional. A link can then open the page at this section: name it “trade”, and link to /collaborate#trade.
+   */
+  anchor?: string | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'houseOpenings';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "HouseContactBlock".
+ */
+export interface HouseContactBlock {
+  /**
+   * The small capitals beside the section, such as “Our story”. Leave empty for none.
+   */
+  label?: string | null;
+  heading?: string | null;
+  /**
+   * Select words to make them bold or italic, to link them, or to change their face, size or ink (the Aa button). Add a picture with the + at the start of an empty line, or with /picture.
+   */
+  body?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  addresses?: boolean | null;
+  office?: boolean | null;
+  officeNote?: string | null;
+  form?: boolean | null;
+  thread?: boolean | null;
+  scheme?: ('page' | 'linen' | 'cream' | 'white' | 'green') | null;
+  /**
+   * Optional. A link can then open the page at this section: name it “trade”, and link to /collaborate#trade.
+   */
+  anchor?: string | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'houseContact';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "HousePictureBlock".
+ */
+export interface HousePictureBlock {
+  /**
+   * The small capitals beside the section, such as “Our story”. Leave empty for none.
+   */
+  label?: string | null;
+  /**
+   * From the media library.
+   */
+  picture: number | Media;
+  caption?: string | null;
+  width?: ('column' | 'wide') | null;
+  thread?: boolean | null;
+  scheme?: ('page' | 'linen' | 'cream' | 'white' | 'green') | null;
+  /**
+   * Optional. A link can then open the page at this section: name it “trade”, and link to /collaborate#trade.
+   */
+  anchor?: string | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'housePicture';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "HeroBlock".
+ */
+export interface HeroBlock {
+  variant: 'brand' | 'statement';
+  /**
+   * Short label shown above the heading in small capitals (optional).
+   */
+  eyebrow?: string | null;
+  /**
+   * Wrap words in *asterisks* to set them in italics, e.g. "A *quiet* revolution".
+   */
+  heading: string;
+  subheading?: string | null;
+  links?:
+    | {
+        link: {
+          type?: ('reference' | 'custom') | null;
+          newTab?: boolean | null;
+          reference?:
+            | ({
+                relationTo: 'pages';
+                value: number | Page;
+              } | null)
+            | ({
+                relationTo: 'posts';
+                value: number | Post;
+              } | null)
+            | ({
+                relationTo: 'ventures';
+                value: number | Venture;
+              } | null);
+          /**
+           * A full URL (https://…), an email link (mailto:…) or a path on this site (/contact).
+           */
+          url?: string | null;
+          label: string;
+          /**
+           * Choose how the link should be rendered.
+           */
+          appearance?: ('default' | 'outline' | 'text') | null;
+        };
+        id?: string | null;
+      }[]
+    | null;
+  showOrnament?: boolean | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'hero';
+}
+/**
+ * News and stories. Each post appears automatically in any “Journal feed” block on the site.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "posts".
+ */
+export interface Post {
+  id: number;
+  tenant?: (number | null) | Tenant;
+  title: string;
+  /**
+   * One or two sentences shown on journal cards and in search results.
+   */
+  excerpt?: string | null;
+  heroImage?: (number | null) | Media;
+  content: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  };
+  meta?: {
+    title?: string | null;
+    /**
+     * Maximum upload file size: 12MB. Recommended file size for images is <500KB.
+     */
+    image?: (number | null) | Media;
+    description?: string | null;
+  };
+  publishedAt?: string | null;
+  categories?: (number | Category)[] | null;
+  /**
+   * Shows Yuvraj Singh Pathania’s signature and both his titles at the end of the post.
+   */
+  signedByProprietor?: boolean | null;
+  /**
+   * When enabled, the slug will auto-generate from the title field on save and autosave.
+   */
+  generateSlug?: boolean | null;
+  slug: string;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
 }
 /**
  * Optional labels for journal posts, e.g. Announcements.
@@ -1337,7 +2152,7 @@ export interface SiteSetting {
             | '/terms'
             | 'other';
           /**
-           * A page on this site starting / (for example /journal/introducing-pat-and-jk-co), or a full link starting https://. Links to other websites open in a new tab.
+           * A page on this site starting / (for example /journal/introducing-pat-and-jk-co or /contact?about=working-for-pjk), a section of this page starting # (for example #trade), or a full link starting https://. Links to other websites open in a new tab.
            */
           url?: string | null;
           id?: string | null;
@@ -1471,7 +2286,7 @@ export interface SiteSetting {
                   | '/terms'
                   | 'other';
                 /**
-                 * A page on this site starting / (for example /journal/introducing-pat-and-jk-co), or a full link starting https://. Links to other websites open in a new tab.
+                 * A page on this site starting / (for example /journal/introducing-pat-and-jk-co or /contact?about=working-for-pjk), a section of this page starting # (for example #trade), or a full link starting https://. Links to other websites open in a new tab.
                  */
                 url?: string | null;
                 id?: string | null;
@@ -1527,7 +2342,7 @@ export interface SiteSetting {
             | '/terms'
             | 'other';
           /**
-           * A page on this site starting / (for example /journal/introducing-pat-and-jk-co), or a full link starting https://. Links to other websites open in a new tab.
+           * A page on this site starting / (for example /journal/introducing-pat-and-jk-co or /contact?about=working-for-pjk), a section of this page starting # (for example #trade), or a full link starting https://. Links to other websites open in a new tab.
            */
           url?: string | null;
           id?: string | null;
@@ -3083,6 +3898,19 @@ export interface PagesSelect<T extends boolean = true> {
   layout?:
     | T
     | {
+        houseOpening?: T | HouseOpeningBlockSelect<T>;
+        houseTitle?: T | HouseTitleBlockSelect<T>;
+        houseText?: T | HouseTextBlockSelect<T>;
+        houseRows?: T | HouseRowsBlockSelect<T>;
+        houseFeature?: T | HouseFeatureBlockSelect<T>;
+        houseLetter?: T | HouseLetterBlockSelect<T>;
+        housePerson?: T | HousePersonBlockSelect<T>;
+        houseCards?: T | HouseCardsBlockSelect<T>;
+        houseJournal?: T | HouseJournalBlockSelect<T>;
+        houseVentures?: T | HouseVenturesBlockSelect<T>;
+        houseOpenings?: T | HouseOpeningsBlockSelect<T>;
+        houseContact?: T | HouseContactBlockSelect<T>;
+        housePicture?: T | HousePictureBlockSelect<T>;
         hero?: T | HeroBlockSelect<T>;
         pageIntro?: T | PageIntroBlockSelect<T>;
         manifesto?: T | ManifestoBlockSelect<T>;
@@ -3120,6 +3948,340 @@ export interface PagesSelect<T extends boolean = true> {
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "HouseOpeningBlock_select".
+ */
+export interface HouseOpeningBlockSelect<T extends boolean = true> {
+  mark?: T;
+  heading?: T;
+  text?: T;
+  links?:
+    | T
+    | {
+        label?: T;
+        page?: T;
+        url?: T;
+        style?: T;
+        id?: T;
+      };
+  animate?: T;
+  thread?: T;
+  scheme?: T;
+  anchor?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "HouseTitleBlock_select".
+ */
+export interface HouseTitleBlockSelect<T extends boolean = true> {
+  label?: T;
+  heading?: T;
+  lead?: T;
+  thread?: T;
+  scheme?: T;
+  anchor?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "HouseTextBlock_select".
+ */
+export interface HouseTextBlockSelect<T extends boolean = true> {
+  label?: T;
+  heading?: T;
+  lead?: T;
+  body?: T;
+  picture?: T;
+  pictureSide?: T;
+  links?:
+    | T
+    | {
+        label?: T;
+        page?: T;
+        url?: T;
+        style?: T;
+        id?: T;
+      };
+  thread?: T;
+  scheme?: T;
+  anchor?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "HouseRowsBlock_select".
+ */
+export interface HouseRowsBlockSelect<T extends boolean = true> {
+  label?: T;
+  heading?: T;
+  intro?: T;
+  numbering?: T;
+  rows?:
+    | T
+    | {
+        title?: T;
+        text?: T;
+        id?: T;
+      };
+  links?:
+    | T
+    | {
+        label?: T;
+        page?: T;
+        url?: T;
+        style?: T;
+        id?: T;
+      };
+  after?: T;
+  thread?: T;
+  scheme?: T;
+  anchor?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "HouseFeatureBlock_select".
+ */
+export interface HouseFeatureBlockSelect<T extends boolean = true> {
+  label?: T;
+  picture?: T;
+  pictureSide?: T;
+  title?: T;
+  subtitle?: T;
+  body?: T;
+  links?:
+    | T
+    | {
+        label?: T;
+        page?: T;
+        url?: T;
+        style?: T;
+        id?: T;
+      };
+  listHeading?: T;
+  list?:
+    | T
+    | {
+        title?: T;
+        text?: T;
+        id?: T;
+      };
+  thread?: T;
+  scheme?: T;
+  anchor?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "HouseLetterBlock_select".
+ */
+export interface HouseLetterBlockSelect<T extends boolean = true> {
+  label?: T;
+  portrait?: T;
+  showPortrait?: T;
+  heading?: T;
+  letter?: T;
+  signature?: T;
+  credit?: T;
+  links?:
+    | T
+    | {
+        label?: T;
+        page?: T;
+        url?: T;
+        style?: T;
+        id?: T;
+      };
+  thread?: T;
+  scheme?: T;
+  anchor?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "HousePersonBlock_select".
+ */
+export interface HousePersonBlockSelect<T extends boolean = true> {
+  label?: T;
+  portrait?: T;
+  size?: T;
+  name?: T;
+  titles?: T;
+  body?: T;
+  links?:
+    | T
+    | {
+        label?: T;
+        page?: T;
+        url?: T;
+        style?: T;
+        id?: T;
+      };
+  thread?: T;
+  scheme?: T;
+  anchor?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "HouseCardsBlock_select".
+ */
+export interface HouseCardsBlockSelect<T extends boolean = true> {
+  label?: T;
+  heading?: T;
+  intro?: T;
+  look?: T;
+  cards?:
+    | T
+    | {
+        brandMarks?: T;
+        marks?: T;
+        title?: T;
+        text?: T;
+        note?: T;
+        links?:
+          | T
+          | {
+              label?: T;
+              page?: T;
+              url?: T;
+              style?: T;
+              id?: T;
+            };
+        scheme?: T;
+        id?: T;
+      };
+  after?: T;
+  thread?: T;
+  scheme?: T;
+  anchor?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "HouseJournalBlock_select".
+ */
+export interface HouseJournalBlockSelect<T extends boolean = true> {
+  label?: T;
+  heading?: T;
+  show?: T;
+  count?: T;
+  pictures?: T;
+  links?:
+    | T
+    | {
+        label?: T;
+        page?: T;
+        url?: T;
+        style?: T;
+        id?: T;
+      };
+  thread?: T;
+  scheme?: T;
+  anchor?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "HouseVenturesBlock_select".
+ */
+export interface HouseVenturesBlockSelect<T extends boolean = true> {
+  label?: T;
+  ventures?:
+    | T
+    | {
+        title?: T;
+        subtitle?: T;
+        note?: T;
+        mark?: T;
+        label?: T;
+        page?: T;
+        url?: T;
+        highlight?: T;
+        id?: T;
+      };
+  thread?: T;
+  scheme?: T;
+  anchor?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "HouseOpeningsBlock_select".
+ */
+export interface HouseOpeningsBlockSelect<T extends boolean = true> {
+  label?: T;
+  heading?: T;
+  openings?:
+    | T
+    | {
+        kind?: T;
+        terms?: T;
+        title?: T;
+        text?: T;
+        links?:
+          | T
+          | {
+              label?: T;
+              page?: T;
+              url?: T;
+              style?: T;
+              id?: T;
+            };
+        id?: T;
+      };
+  none?: T;
+  thread?: T;
+  scheme?: T;
+  anchor?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "HouseContactBlock_select".
+ */
+export interface HouseContactBlockSelect<T extends boolean = true> {
+  label?: T;
+  heading?: T;
+  body?: T;
+  addresses?: T;
+  office?: T;
+  officeNote?: T;
+  form?: T;
+  thread?: T;
+  scheme?: T;
+  anchor?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "HousePictureBlock_select".
+ */
+export interface HousePictureBlockSelect<T extends boolean = true> {
+  label?: T;
+  picture?: T;
+  caption?: T;
+  width?: T;
+  thread?: T;
+  scheme?: T;
+  anchor?: T;
+  id?: T;
+  blockName?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

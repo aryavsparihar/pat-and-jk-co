@@ -3,6 +3,7 @@ import type { CollectionConfig } from 'payload'
 import { authenticated } from '../../access/authenticated'
 import { authenticatedOrPublished } from '../../access/authenticatedOrPublished'
 import { pageBlocks } from '../../blocks'
+import { HOUSE_BLOCK_SLUGS } from '../../blocks/house/config'
 import { seoTab } from '../../fields/seo'
 import { tenantSlugField } from '../../fields/slug'
 import { populatePublishedAt } from '../../hooks/populatePublishedAt'
@@ -25,7 +26,7 @@ export const Pages: CollectionConfig<'pages'> = {
   admin: {
     defaultColumns: ['title', 'slug', '_status', 'updatedAt'],
     description:
-      'Every page is built from blocks. The page with slug "home" is the homepage. Publish to go live instantly.',
+      'Every page of the site, built from sections you can add, edit, move and remove. The page named “home” is the home page; the others open at their slug, such as /about. Preview shows the page before you publish it.',
     group: 'Website',
     livePreview: {
       url: ({ data, req }) =>
@@ -55,10 +56,22 @@ export const Pages: CollectionConfig<'pages'> = {
             {
               name: 'layout',
               type: 'blocks',
+              label: 'Sections',
+              labels: { singular: 'Section', plural: 'Sections' },
               blocks: pageBlocks,
               required: true,
+              // The sections of the November design, and plain text for legal pages. The older
+              // designs' blocks stay only on a page that still has one, so it can be saved
+              filterOptions: ({ siblingData }) => {
+                const present = (
+                  (siblingData as { layout?: { blockType: string }[] })?.layout ?? []
+                ).map((b) => b.blockType)
+                return [...new Set([...HOUSE_BLOCK_SLUGS, 'content', ...present])]
+              },
               admin: {
                 initCollapsed: true,
+                description:
+                  'The page from top to bottom. Add a section with the button at the end, drag one by its handle to move it, or use its menu (⋯) to copy or remove it. Save, then Publish to put the changes on the site.',
               },
             },
           ],
@@ -82,7 +95,8 @@ export const Pages: CollectionConfig<'pages'> = {
           type: 'text',
           admin: {
             condition: (_, siblingData) => Boolean(siblingData?.show),
-            description: 'The label in the margin, e.g. “Data controller”. Defaults to “Registered office”.',
+            description:
+              'The label in the margin, e.g. “Data controller”. Defaults to “Registered office”.',
           },
         },
         {

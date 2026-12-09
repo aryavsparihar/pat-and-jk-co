@@ -4,6 +4,7 @@ import { Content } from './Content/config'
 import { CtaBand } from './CtaBand/config'
 import { FormBlock } from './Form/config'
 import { Hero } from './Hero/config'
+import { houseBlocks } from './house/config'
 import { JournalFeed } from './JournalFeed/config'
 import { Leadership } from './Leadership/config'
 import { Manifesto } from './Manifesto/config'
@@ -23,6 +24,7 @@ import { VenturesGrid } from './VenturesGrid/config'
  * and the component in `RenderBlocks.tsx`, then run `pnpm generate:types`.
  */
 export const pageBlocks: Block[] = [
+  ...houseBlocks,
   Hero,
   PageIntro,
   Manifesto,

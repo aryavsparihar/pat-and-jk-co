@@ -52,7 +52,7 @@ const columnFields: Field[] = [
 export const Content: Block = {
   slug: 'content',
   interfaceName: 'ContentBlock',
-  labels: { singular: 'Text', plural: 'Text' },
+  labels: { singular: 'Long document (privacy policy, terms)', plural: 'Long documents' },
   fields: [
     {
       name: 'sectionNav',
