@@ -57,10 +57,17 @@ export const CountrySelect: React.FC<{
   />
 )
 
+/** The picker's own entry for a country, when the country has a dial code */
+const dialEntry = (country: string | null | undefined) =>
+  country ? DIAL_CODES.find((d) => d.country === (isIndia(country) ? INDIA : country)) : undefined
+
 /**
- * "Choose the country code, then type the number." The picker starts on India. The value sent is
- * the code and the number together ("+44 7911 123456"), which the server turns into one
- * international number; the picker remembers the country chosen, so Canada stays Canada.
+ * "Choose the country code, then type the number." The picker starts on India, or on the
+ * country chosen elsewhere in the form (`country`), and moves to that country whenever it
+ * changes; the person can still pick another code after it. The value sent is the code and the
+ * number together ("+44 7911 123456"), which the server turns into one international number.
+ * The form moves a number already typed to the new code itself (phoneInCountry in
+ * src/forms/country/rules.ts), so the change holds even when this field is on another step.
  */
 export const PhoneField: React.FC<{
   name: string
@@ -68,10 +75,25 @@ export const PhoneField: React.FC<{
   value: string | undefined | null
   onValue: (value: string) => void
   errors: Errors
+  /** The country chosen elsewhere in the form, which the code follows */
+  country?: string | null
   className?: string
-}> = ({ name, label, value, onValue, errors, className }) => {
+}> = ({ name, label, value, onValue, errors, country: formCountry, className }) => {
   const saved = splitPhone(value)
-  const [country, setCountry] = useState(saved?.country ?? INDIA)
+  const chosen = dialEntry(formCountry)
+  // Several countries share a code (+1 for the United States and Canada): the form's country
+  // tells them apart
+  const [country, setCountry] = useState(
+    chosen && (!saved || dialCode(saved.country) === chosen.code)
+      ? chosen.country
+      : (saved?.country ?? INDIA),
+  )
+  // When the form's country changes, the code follows it
+  const [followed, setFollowed] = useState(formCountry)
+  if (formCountry !== followed) {
+    setFollowed(formCountry)
+    if (chosen) setCountry(chosen.country)
+  }
   // A number saved before the picker had no code: it was Indian
   const number = saved ? saved.number : (value ?? '').replace(/^\+?91(?=\d{10}$)/, '')
   const send = (nextCountry: string, nextNumber: string) =>
