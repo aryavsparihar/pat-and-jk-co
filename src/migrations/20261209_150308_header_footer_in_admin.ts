@@ -94,7 +94,19 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   ALTER TABLE "site_settings" ADD CONSTRAINT "site_settings_site_footer_ornament_image_id_media_id_fk" FOREIGN KEY ("site_footer_ornament_image_id") REFERENCES "public"."media"("id") ON DELETE set null ON UPDATE no action;
   ALTER TABLE "site_settings" ADD CONSTRAINT "site_settings_site_footer_logo_id_media_id_fk" FOREIGN KEY ("site_footer_logo_id") REFERENCES "public"."media"("id") ON DELETE set null ON UPDATE no action;
   CREATE INDEX "site_settings_site_footer_ornament_site_footer_ornament__idx" ON "site_settings" USING btree ("site_footer_ornament_image_id");
-  CREATE INDEX "site_settings_site_footer_site_footer_logo_idx" ON "site_settings" USING btree ("site_footer_logo_id");`)
+  CREATE INDEX "site_settings_site_footer_site_footer_logo_idx" ON "site_settings" USING btree ("site_footer_logo_id");
+  ALTER TABLE "site_settings_site_header_links" ENABLE ROW LEVEL SECURITY;
+  CREATE POLICY pjk_app ON "public"."site_settings_site_header_links" TO pjk_app_access USING (true) WITH CHECK (true);
+  ALTER TABLE "site_settings_site_footer_ornament_pages" ENABLE ROW LEVEL SECURITY;
+  CREATE POLICY pjk_app ON "public"."site_settings_site_footer_ornament_pages" TO pjk_app_access USING (true) WITH CHECK (true);
+  ALTER TABLE "site_settings_site_footer_columns_links" ENABLE ROW LEVEL SECURITY;
+  CREATE POLICY pjk_app ON "public"."site_settings_site_footer_columns_links" TO pjk_app_access USING (true) WITH CHECK (true);
+  ALTER TABLE "site_settings_site_footer_columns" ENABLE ROW LEVEL SECURITY;
+  CREATE POLICY pjk_app ON "public"."site_settings_site_footer_columns" TO pjk_app_access USING (true) WITH CHECK (true);
+  ALTER TABLE "site_settings_site_footer_contact_lines" ENABLE ROW LEVEL SECURITY;
+  CREATE POLICY pjk_app ON "public"."site_settings_site_footer_contact_lines" TO pjk_app_access USING (true) WITH CHECK (true);
+  ALTER TABLE "site_settings_site_footer_bottom_links" ENABLE ROW LEVEL SECURITY;
+  CREATE POLICY pjk_app ON "public"."site_settings_site_footer_bottom_links" TO pjk_app_access USING (true) WITH CHECK (true);`)
 }
 
 export async function down({ db, payload, req }: MigrateDownArgs): Promise<void> {
