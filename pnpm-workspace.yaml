@@ -7,11 +7,6 @@ allowBuilds:
 # A package version must have been published for a week before pnpm will install it, so a
 # hijacked release is usually found and pulled before it reaches us (in minutes)
 minimumReleaseAge: 10080
-# cross-spawn 7.1.2 fixes GHSA-ghv9-86vm-4v8m and GHSA-m6qr-m48x-3xhh. It was published on
-# 29 November and is let in a day early so the fix can ship. Remove this after 6 December 2026,
-# when it passes the wait on its own.
-minimumReleaseAgeExclude:
-  - cross-spawn
 
 # Pull transitive dependencies up to patched releases. Each line names the advisory it answers;
 # remove one once the package that brings it in ships the fix itself (check with `pnpm why`).
